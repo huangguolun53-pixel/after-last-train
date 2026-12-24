@@ -62,7 +62,7 @@ class World {
   ahead(D = 30, step = 1) { const c = -Math.sin(this.yaw), d = -Math.cos(this.yaw); let i = step; for (; i < D; i += step) if (!this.inside(this.P.x + c * i, this.P.z + d * i, .3)) break; return Math.min(i, D); }
   /* f：前进 -1..1，s：横移 -1..1，t：转身 -1..1，look：鼠标这一帧转了多少弧度（不经过平滑，立刻生效）。返回“旧画面坐标 → 新画面坐标”的变换，没动就返回 null */
   walk(f, s, t, dt, look = 0) {
-    const k = 1 - Math.exp(-dt * 9), kr = 1 - Math.exp(-dt * 12); this.vz += (f * (f > 0 ? 4.3 : 2.6) - this.vz) * k; this.vx += (s * 3.2 - this.vx) * k; this.vr += (t * 1.95 - this.vr) * kr; if (Math.abs(this.vz) + Math.abs(this.vx) < .02 && Math.abs(this.vr) < .004) { this.vz = this.vx = this.vr = 0; if (!look) { this.step = 0; return null; } }
+    if (this.stun > 0) { this.stun -= dt; f *= f > 0 ? .02 : 1; s *= .3; } const k = 1 - Math.exp(-dt * 9), kr = 1 - Math.exp(-dt * 12); this.vz += (f * (f > 0 ? 5.3 : 3.4) - this.vz) * k; this.vx += (s * 4.1 - this.vx) * k; this.vr += (t * 1.95 - this.vr) * kr; if (Math.abs(this.vz) + Math.abs(this.vx) < .02 && Math.abs(this.vr) < .004) { this.vz = this.vx = this.vr = 0; if (!look) { this.step = 0; return null; } }
     const ox = this.P.x, oz = this.P.z, c = Math.cos(this.yaw), n = Math.sin(this.yaw), dx = (-n * this.vz + c * this.vx) * dt, dz = (-c * this.vz - n * this.vx) * dt; this.D.copy(this.I); this.P.x += dx; this.P.z += dz; this.fix(this.P, ox, oz, .45); this.dy = this.vr * -dt - look; this.yaw += this.dy; this.step = Math.hypot(this.P.x - ox, this.P.z - oz); if (this.step < .3 * Math.hypot(dx, dz)) { this.vx *= .5; this.vz *= .5; } this.walked += this.step; this.apply(); this.D.premultiply(this.M); return this.D;
   }
 }

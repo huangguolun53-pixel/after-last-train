@@ -17,6 +17,8 @@ const POSES = {
   fist: pose([[1.28, 1.74, .95, .03], [1.33, 1.74, .95, .0], ...FIST], TF),
   none: pose([[.42, .5, .3, .1], [.5, .58, .34, .02], [.58, .64, .36, -.06], [.62, .66, .36, -.16]], [[-.5, -.5, -.7], [-.1, -.35, -.93], [.05, -.3, -.95]]),
   point: pose([[.03, .07, .05, .03], [1.22, 1.72, .95, .02], ...FIST], TF),
+  palm: pose([[.02,.06,.05,.2],[-.02,.05,.04,.03],[.02,.06,.05,-.13],[.06,.08,.06,-.32]], [[-.78,-.3,-.55],[-.72,-.16,-.68],[-.62,-.1,-.78]]),
+  knife: pose([[1.12, 1.46, .80, .03], [1.20, 1.50, .82, .01], [1.26, 1.52, .84, -.01], [1.30, 1.54, .86, -.03]], [[-.16, -.60, -.78], [.52, -.52, -.68], [.80, -.22, -.55]]),
   pray: pose([[.03, .05, .04, .03], [.0, .04, .03, .0], [.02, .05, .04, -.03], [.04, .07, .05, -.075]], [[-.40, -.34, -.85], [-.18, -.10, -.98], [-.06, .02, -1]]),
   cross: pose([[-.03, .30, .16, -.185], [.29, .12, .12, .085], ...FIST], [[-.05, -.62, -.78], [.8, -.38, -.46], [.96, -.05, -.25]])
 };
@@ -90,7 +92,7 @@ class HandView {
         float pul=pow(.5+.5*sin(vB.z*85.+uTime*11.),5.),vein=exp(-pow(sd*16.,2.))*glove;
         float w1=n3(vB*vec3(150.,150.,70.)+vec3(0.,0.,uTime*.5)),line=pow(1.-abs(w1*2.-1.),22.)*(1.-glove);
         c+=uGlow*uCast*(vein*(.5+2.2*pul)+pipe*(.6+.8*pul)+line*(.25+pul)*.55+fr*.4);
-        c+=al*flash(vW,b)*.30;gl_FragColor=vec4(c,1.);}` });
+        c+=al*flash(vW,b)*.30;gl_FragColor=vec4(c,0.);}` });
     this.m = new THREE.Mesh(HM3.g, this.mt); this.m.frustumCulled = false; this.g.add(this.m);
     // 雨衣袖：高密度圆筒 + 布料褶皱 + 反光条 + 水珠
     const sg = new THREE.CylinderGeometry(1, 1, 1, 72, 70, true); this.su = { uGlow: this.u.uGlow, uTip: this.u.uTip, uCast: this.u.uCast };
@@ -109,7 +111,7 @@ class HandView {
         float s1=smoothstep(.80,.93,dot(q,normalize(vec3(-.8,.5,.1))))*smoothstep(.5,.1,abs(q.z)),s2=smoothstep(.82,.94,dot(q,normalize(vec3(.8,.55,-.1)))),s3=pow(max(dot(q,L),0.),46.);
         c+=(c1*s1*.45+c2*s2*.45+vec3(.55)*s3*.35)*(.22+fr)*(.5+.7*noise(vU*vec2(30.,46.)));c+=tape*(.10+.35*pow(max(dot(n,v),0.),4.))*(sin(vU.x*420.)*sin(vU.y*520.)*.15+.85);
         float st=smoothstep(.0016,.0006,min(abs(vU.y-.812),abs(vU.y-.962)))*step(.4,fract(vU.x*70.));c=mix(c,vec3(.10,.10,.09),st*.6);
-        c+=bead*(pow(max(dot(q,normalize(vec3(-.3,.85,.4))),0.),20.)*.9);float td=length(uTip-vW);c+=a*uGlow*uCast*.35/(1.+td*td*120.);if(in_)c=vec3(.035,.022,.004);c*=.45+.55*smoothstep(.0,.3,vU.y);gl_FragColor=vec4(c,1.);}` }));
+        c+=bead*(pow(max(dot(q,normalize(vec3(-.3,.85,.4))),0.),20.)*.9);float td=length(uTip-vW);c+=a*uGlow*uCast*.35/(1.+td*td*120.);if(in_)c=vec3(.035,.022,.004);c*=.45+.55*smoothstep(.0,.3,vU.y);gl_FragColor=vec4(c,0.);}` }));
     this.sl.frustumCulled = false; this.g.add(this.sl); this.g.traverse(o => o.layers.set(1));
   }
   tip(v = V3()) { v.copy(this.J[8]); if (this.cast > .3) v.lerp(this.J[12], .5); v.x *= this.S; return this.g.localToWorld(v); }
@@ -125,21 +127,22 @@ class HandView {
     const k = 1 - Math.exp(-dt * (ctl.w ? 70 : 13)), sx = (ctl.x - .5) * 2, sy = (.5 - ctl.y) * 2; let q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'); const P = POSES[g] || POSES.none;
     const aim = () => { const T = ctl.target ? cam.worldToLocal(ctl.target.clone()) : V3(sx * hw / D * 20, sy * hh / D * 20, -20); return T.sub(this.pos).normalize(); };
     if (ctl.w && cast < .05) { // 真实手：镜像 + 纵深翻转 = 从自己的视角看自己的手；左手再翻成右手骨架求解
-      const o = ctl.w[0], R = ctl.w.map(p => V3(-(p.x - o.x) * S, -(p.y - o.y), p.z - o.z)), Fr = frame(R[0], R[9], R[5], R[17]).multiply(FAUTH.clone().invert()), mixK = g === 'none' ? 0: .78;
+      const o = ctl.w[0], R = ctl.w.map(p => V3(-(p.x - o.x) * S, -(p.y - o.y), p.z - o.z)), Fr = frame(R[0], R[9], R[5], R[17]).multiply(FAUTH.clone().invert()), mixK = g === 'none' ? 0 : g === 'palm' ? .45 : .78;
       for (let i = 0; i < 21; i++) this.J[i].lerp(mixK ? R[i].lerp(P[i].clone().applyQuaternion(Fr), mixK) : R[i], k);
       if (g === 'point') { const d0 = this.J[8].clone().sub(this.J[5]); d0.x *= S; q.setFromUnitVectors(d0.normalize(), aim()); q.slerp(new THREE.Quaternion(), .1); }
     } else {
       const br = Math.sin(t * 1.6 + S) * .0012; for (let i = 0; i < 21; i++) this.J[i].lerp(V3(P[i].x, P[i].y + br * (i % 4), P[i].z), k);
-      if (g === 'point') { const T = aim(); e.set(Math.asin(clamp(T.y, -.9, .9)) + .02, Math.atan2(-T.x, -T.z), S * -.5); } else if (g === 'fist') e.set(.92 + Math.sin(t * 2.2) * .02, S * (.30 - .1 * C), S * -.12); else if (g === 'pray') e.set(1.14 + Math.sin(t * 2.2) * .01, S * -.07, S * (-1.52 + .5 * (ctl.sep || 0))); else if (g === 'cross') e.set(1.12 + Math.sin(t * 2.2) * .02, S * (.55 - .2 * C), S * (.1 + .1 * Math.sin(t * 1.4) * (1 - C))); else e.set(.35, S * .28, S * -.35); q.setFromEuler(e);
+      if (g === 'point') { const T = aim(); e.set(Math.asin(clamp(T.y, -.9, .9)) + .02, Math.atan2(-T.x, -T.z), S * -.5); } else if (g === 'palm') e.set(1.16 + Math.sin(t * 2.6) * .015, S * .16, S * -.10); else if (g === 'fist') e.set(.92 + Math.sin(t * 2.2) * .02, S * (.30 - .1 * C), S * -.12); else if (g === 'pray') e.set(1.14 + Math.sin(t * 2.2) * .01, S * -.07, S * (-1.52 + .5 * (ctl.sep || 0))); else if (g === 'cross') e.set(1.12 + Math.sin(t * 2.2) * .02, S * (.55 - .2 * C), S * (.1 + .1 * Math.sin(t * 1.4) * (1 - C))); else e.set(.35, S * .28, S * -.35); g === 'knife' ? q.copy(Blade.pose(ctl.P, ctl.A, ctl.rk)) : q.setFromEuler(e);
     }
-    this.q.slerp(q, 1 - Math.exp(-dt * (ctl.w ? 60 : 13)));
+    this.q.slerp(q, 1 - Math.exp(-dt * (g === 'knife' && this.kf > .5 ? 400 : ctl.w ? 60 : 13))); this.kf = lerp(this.kf || 0, g === 'knife' ? 1 : 0, 1 - Math.exp(-dt * 9));
     let tx, ty, tz = -D; const nr = Math.min(1, asp / 1.1);
-    if (ctl.w) { tx = clamp(sx * hw * .72, -hw * .8, hw * .8); ty = clamp(sy * hh * .5 - hh * .52, -hh * .95, hh * .15); } else if (g === 'cross' || g === 'fist') { tx = S * hw * .3 * nr; ty = -hh * .55; } else { tx = S * hw * .4 + sx * hw * .2; ty = -hh * .66 + sy * hh * .16; }
+    if (ctl.w) { tx = clamp(sx * hw * .72, -hw * .8, hw * .8); ty = clamp(sy * hh * .5 - hh * .52, -hh * .95, hh * .15); } else if (g === 'palm') { tx = S * hw * .27 * nr; ty = -hh * .56; tz = -.50; } else if (g === 'cross' || g === 'fist') { tx = S * hw * .3 * nr; ty = -hh * .55; } else { tx = S * hw * .4 + sx * hw * .2; ty = -hh * .66 + sy * hh * .16; }
     if (g === 'point') tz += .06; if (C > .01) { tx = lerp(tx, S * hw * .17 * nr, C); ty = lerp(ty, -hh * .40, C); tz = lerp(tz, -.40, C); if (g === 'pray') { const q = ctl.sep || 0; tx = lerp(tx, S * (.0225 + .20 * q), C); ty = -hh * (.47 + .25 * q); tz = -.46; } } { const b = this.brace = Math.max(0, (this.brace || 0) - dt * 3), z = this.bz = lerp(this.bz || 0, b, 1 - Math.exp(-dt * 7)); tx = clamp(tx + S * hw * .34 * z, -hw * .96, hw * .96); ty -= hh * .17 * z; } tz += this.kick * .06; ty += this.kick * .016 - (1 - this.on) * .55;
+    if (g === 'knife') { const w0 = POSES.knife, o = (Blade.o || (Blade.o = [5, 6, 7, 8, 17, 18, 19, 20].reduce((a, i) => a.add(w0[i]), V3()).multiplyScalar(1 / 8))).clone().applyQuaternion(this.q); tx = ctl.P.x - o.x; ty = ctl.P.y - o.y; tz = ctl.P.z - o.z; if (this.kf > .5) { this.pos.set(tx, ty, tz); this.vel.set(0, 0, 0); } }
     ty += Math.sin(t * 1.7 + S) * .003; tx += Math.sin(t * 1.1 + S * 2) * .002; const j = C * .0016; tx += rnd(-j, j); ty += rnd(-j, j);
-    const T = V3(tx, ty, tz), n = Math.max(1, Math.ceil(dt / .012)); if (ctl.w && C < .05) { this.vel.set(0, 0, 0); this.pos.lerp(T, 1 - Math.exp(-dt * 55)); } else for (let i = 0; i < n; i++) { const h = dt / n; this.vel.addScaledVector(T.clone().sub(this.pos), 230 * h).multiplyScalar(Math.exp(-21 * h)); this.pos.addScaledVector(this.vel, h); } // 弹簧，带一点过冲
+    const T = V3(tx, ty, tz); if (g === 'knife' && this.kf > .5) this.pos.copy(T); const n = Math.max(1, Math.ceil(dt / .012)); if (ctl.w && C < .05) { this.vel.set(0, 0, 0); this.pos.lerp(T, 1 - Math.exp(-dt * 55)); } else for (let i = 0; i < n; i++) { const h = dt / n; this.vel.addScaledVector(T.clone().sub(this.pos), 230 * h).multiplyScalar(Math.exp(-21 * h)); this.pos.addScaledVector(this.vel, h); } // 弹簧，带一点过冲
     this.g.position.copy(this.pos); this.g.quaternion.copy(this.q); if (this.kick) this.g.rotateX(this.kick * this.kick * .22); this.g.visible = this.on > .02; if (!this.g.visible) return; this.solve();
     const w = this.J[9].clone().normalize(); w.x *= S; const down = V3(S * .42, -.80, .42).normalize().applyQuaternion(this.g.quaternion.clone().invert()), dir = w.multiplyScalar(-1).lerp(down, .6).normalize(), side = this.J[5].clone().sub(this.J[17]); side.x *= S; const z = side.addScaledVector(dir, -side.dot(dir)).normalize(); this.sl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(z, dir.clone().negate(), V3().crossVectors(z, dir.clone().negate()))); this.sl.position.addVectors(V3(), dir.multiplyScalar(.176));
-    this.u.uGlow.value.lerp(new THREE.Color(...(col || [0, 0, 0])), 1 - Math.exp(-dt * 10)); this.u.uCast.value += ((g === 'cross' || g === 'pray' ? .55 + .45 * C : g === 'fist' ? .3 + .5 * C : 0) - this.u.uCast.value) * (1 - Math.exp(-dt * 8)); this.g.updateMatrixWorld(true); this.u.uTip.value.copy(this.tip()); this.u.uTipK.value += ((g === 'point' || g === 'cross' ? 1 : .1) - this.u.uTipK.value) * k;
+    this.u.uGlow.value.lerp(new THREE.Color(...(col || [0, 0, 0])), 1 - Math.exp(-dt * 10)); this.u.uCast.value += ((g === 'cross' || g === 'pray' ? .55 + .45 * C : g === 'palm' ? .75 : g === 'fist' ? .3 + .5 * C : 0) - this.u.uCast.value) * (1 - Math.exp(-dt * 8)); this.g.updateMatrixWorld(true); this.u.uTip.value.copy(this.tip()); this.u.uTipK.value += ((g === 'point' || g === 'cross' ? 1 : .1) - this.u.uTipK.value) * k;
   }
 }

@@ -1,5 +1,5 @@
 /* 手势识别：MediaPipe Hands 给出 21 个关节点，这里把它们变成游戏动作。
-   point = 只伸食指   cross = 食指与中指交叉   fist = 握拳   none = 其他 */
+   palm = 张开手掌、五指分开   cross = 食指与中指交叉   fist = 握拳   point = 只伸食指（不触发招式）   none = 其他 */
 self.Gesture = (() => {
   const d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -66,6 +66,8 @@ self.Gesture = (() => {
     r.g = r.g === 'cross' && p[2] > .15 || p[2] > .8 && !bent ? 'cross' : fist ? 'fist' : pt > (prev === 'point' ? .35 : .45) || r.g === 'point' && (r.sure || p[0] < .93) && p[3] < .5 ? 'point' : 'none'; r.f = up ? p[3] : 0; return r;
   }
   /*/NET*/
+  // 张开手掌：四指都伸直，指尖彼此分得开。并拢的手（合十之前）不算
+  function spread(w, r, prev) { const e = r.e, k = prev === 'palm' ? 1 : 0, pw = d3(w[5], w[17]) || 1, s = (d3(w[8], w[12]) + d3(w[12], w[16]) + d3(w[16], w[20])) / pw; r.sp = s; return r.g !== 'cross' && !(r.p && r.p[3] > .6) && Math.min(...e) > .74 - .26 * k && (e[0] + e[1] + e[2] + e[3]) / 4 > .90 - .20 * k && s > 1.60 - .22 * k; }
 
   /* 手指运动预测：用最近 5 帧的位移推算“画面真正显示出来的那一刻”手指在哪。
      系数由大量模拟挥手轨迹拟合得到（三行分别对应提前量的 0/1/2 次项） */
@@ -99,8 +101,8 @@ self.Gesture = (() => {
       if (!raw) { this.lost += dt; if (this.lost > .28) { this.seen = false; this.g = 'none'; this.v = {}; this.aim.reset(); } return; }
       this.lost = 0; this.seen = true; this.w = raw.w; this.l = raw.l; this.l0 = raw.l0; this.info = raw.c;
       // 投票：命中的手势加分、其余缓慢扣分，单帧误判不会打断动作。指向只要认出一帧就生效
-      for (const g of ['none', 'point', 'cross', 'fist']) this.v[g] = clamp((this.v[g] || 0) + (g === raw.c.g ? dt * (g === 'none' ? .9 : 1.9) : -dt * (raw.c.g === 'none' ? 1 : 1.7)), 0, .26);
-      const top = Object.keys(this.v).reduce((a, b) => this.v[b] > this.v[a] ? b : a); if (top !== this.g && this.v[top] > (top === 'none' ? .11 : top === 'cross' ? (this.g === 'point' ? .15 : .07) : top === 'fist' ? .10 : .012)) this.g = top;
+      for (const g of ['none', 'point', 'palm', 'cross', 'fist']) this.v[g] = clamp((this.v[g] || 0) + (g === raw.c.g ? dt * (g === 'none' ? .9 : 1.9) : -dt * (raw.c.g === 'none' ? 1 : 1.7)), 0, .26);
+      const top = Object.keys(this.v).reduce((a, b) => this.v[b] > this.v[a] ? b : a); if (top !== this.g && this.v[top] > (top === 'none' ? .11 : top === 'cross' ? (this.g === 'point' ? .15 : .07) : top === 'fist' ? .10 : top === 'palm' ? .045 : .012)) this.g = top;
       const t = raw.l0[8], w = raw.w, L = .075;
       this.f = { x: (.5 - t.x) - (w[8].x - w[5].x) / L * DIR, y: (t.y - .42) + (w[8].y - w[5].y) / L * DIR };
       this.aim.push(.5 + (this.f.x - cal.x) * cal.gx, .5 + (this.f.y - cal.y) * cal.gy, cap / 1000);
@@ -136,7 +138,7 @@ self.Gesture = (() => {
       // 这一版引擎对未镜像的画面直接给出真实的左右手（与旧版相反，已用左右手画面逐一验证）
       let side = h.label === 'Left' ? 'L' : 'R';
       const l = l0.map(p => ({ x: p.x * aspect, y: p.y, z: p.z }));
-      const raw = { l0, l, w, c: classify(w, l, slots[side].g), s: h.score };
+      const raw = { l0, l, w, c: classify(w, l, slots[side].g), s: h.score }; if (spread(w, raw.c, slots[side].g)) raw.c.g = near || PR.in && PR.t - PR.two < .2 && PR.d < 3.2 ? 'none' : 'palm';
       if (out[side]) {
         // 同一只手被识别两次就丢掉分数低的；两只不同的手则按左右位置分配
         const a = out[side], gap = Math.hypot(a.l0[9].x - l0[9].x, a.l0[9].y - l0[9].y);

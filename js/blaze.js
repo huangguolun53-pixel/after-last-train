@@ -1,5 +1,5 @@
 /* 火焰：所有火共用的一套画法。三层气流一层推一层：大涡把整片往两边甩，中涡撕开边缘，细丝在里面往上窜；
-   根部发蓝，芯子近白，往上由黄变橙变暗红，顶上拖着一截黑烟 */
+   根部发蓝发透，芯子近白，往上由黄变橙变暗红，顶上拖着一截黑烟 */
 const FLAME = /* glsl */`uniform sampler2D tF;uniform float uT;
 vec3 heat(float t){t=max(t,0.);return vec3(.50,.066,.005)*smoothstep(0.,.32,t)+vec3(.86,.225,.020)*smoothstep(.28,.80,t)+vec3(.95,.62,.20)*smoothstep(.80,1.45,t);}
 // p.x -1..1，p.y 0..1。返回温度；fil 是往上窜的亮丝，sm 是顶上的烟
@@ -8,7 +8,10 @@ float tongue(vec2 p,float s,float v,float sc,out float fil,out float sm){float T
   float x=p.x+(a*1.70+b*.62+c*.20)*pow(y,.80),w=mix(.92,.34,pow(y,.72))*(1.+.42*b),d=1.-abs(x)/w,er=y*1.30-.16+(-a*.85-b*1.02-c*.60)*(.32+.95*y);float t=d*1.02-er;
   float r=1.-abs(2.*texture2D(tF,vec2(x*.75*sc+s,y*.36-T*1.02+a*.1)).g-1.),r2=1.-abs(2.*texture2D(tF,vec2(x*1.7*sc-s,y*.62-T*1.5)).a-1.);fil=(pow(r,7.)*.9+pow(r2,6.)*.45)*smoothstep(.05,.45,t);
   sm=smoothstep(-.42,.06,t)*smoothstep(.10,-.05,t)*smoothstep(.42,.85,y);return t;}
-vec4 fire(vec2 p,float s,float v,float sc,float k,float hk){float f,m,t=tongue(p,s,v,sc,f,m);float a=smoothstep(0.,.20,t);vec3 c=heat((t*t*.58+t*.24+f*(.26+.20*hk))*hk)*(1.+f*.55);c=mix(c,c*vec3(.55,.62,1.)+vec3(.0,.018,.085)*smoothstep(.02,.3,t),smoothstep(.13,.0,p.y)*.55);c=c*a+vec3(.020,.012,.009)*m;return vec4(c,a*.54+m*.34)*k;}
+// 真正的火是透的：薄薄一层亮气，根部发蓝、中间空，越往芯子里越亮；只有烟才挡东西
+vec4 fire(vec2 p,float s,float v,float sc,float k,float hk){float f,m,t=tongue(p,s,v,sc,f,m),y=p.y;float a=smoothstep(0.,.46,t),core=smoothstep(.26,1.10,t),rim=smoothstep(.02,.16,t)*smoothstep(.50,.18,t);float hol=1.-.70*smoothstep(.36,.02,y)*smoothstep(.10,.60,t);
+  vec3 c=heat((t*t*.50+t*.27+f*(.30+.20*hk)+rim*.10)*hk)*(1.+f*.7)*a*(.30+.52*core+.22*rim)*hol;c+=vec3(.010,.060,.26)*smoothstep(.17,.01,y)*smoothstep(.02,.30,t)*.42*hk;
+  c+=vec3(.012,.008,.006)*m;return vec4(c,(.035+.150*core)*a*hol+m*.22)*k;}
 `;
 class Blaze {
   constructor(scene, phone) {
