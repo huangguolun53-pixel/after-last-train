@@ -17,6 +17,7 @@ const POSES = {
   fist: pose([[1.28, 1.74, .95, .03], [1.33, 1.74, .95, .0], ...FIST], TF),
   none: pose([[.42, .5, .3, .1], [.5, .58, .34, .02], [.58, .64, .36, -.06], [.62, .66, .36, -.16]], [[-.5, -.5, -.7], [-.1, -.35, -.93], [.05, -.3, -.95]]),
   point: pose([[.03, .07, .05, .03], [1.22, 1.72, .95, .02], ...FIST], TF),
+  walk: pose([[.02, .07, .05, .20], [.05, .09, .05, -.13], ...FIST], TF),
   cross: pose([[-.03, .30, .16, -.185], [.29, .12, .12, .085], ...FIST], [[-.05, -.62, -.78], [.8, -.38, -.46], [.96, -.05, -.25]])
 };
 const frame = (o, m, a, b) => { const z = o.clone().sub(m).normalize(), x = b.clone().sub(a); x.addScaledVector(z, -x.dot(z)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V3().crossVectors(z, x), z)); };

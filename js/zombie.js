@@ -12,28 +12,28 @@ const Corpses = {
 };
 const ZVS = /* glsl */`attribute vec4 aJ,aW;attribute float aK;uniform mat4 uB[22];varying vec2 vU;varying vec3 vN,vW,vP;varying float vK;
 void main(){vU=uv;vK=aK;vP=position;mat4 M=uB[int(aJ.x+.5)]*aW.x+uB[int(aJ.y+.5)]*aW.y+uB[int(aJ.z+.5)]*aW.z+uB[int(aJ.w+.5)]*aW.w;vec4 p=M*vec4(position,1.);vN=normalize(mat3(modelMatrix)*(mat3(M)*normal));vec4 w=modelMatrix*vec4(p.xyz,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const ZFS = /* glsl */`uniform sampler2D uMap,uNor;uniform float uHit,uVio,uKeep,uWet;varying vec2 vU;varying vec3 vN,vW,vP;varying float vK;
+const ZFS = /* glsl */`uniform sampler2D uMap,uNor;uniform float uHit,uVio,uKeep,uWet,uEy,uSh;varying vec2 vU;varying vec3 vN,vW,vP;varying float vK;
 void main(){
   vec4 t=texture2D(uMap,vU);if(t.a<.42)discard;float skin=step(vK,.5),cloth=step(.5,vK)*step(vK,1.5),hair=step(2.5,vK)*step(vK,3.5),eye=step(3.5,vK)*step(vK,4.5),teeth=step(4.5,vK);
-  vec3 a=pow(t.rgb,vec3(2.2))*mix(.80,.66,skin),n=normalize(vN),v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;float dist=length(cameraPosition-vW);
+  vec3 a=pow(t.rgb,vec3(2.2))*mix(.80,.66,skin),n=normalize(vN),v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;float dist=length(cameraPosition-vW),pin=0.;
+  if(eye>.5){vec2 q=vU*vec2(2048.,1024.);float d=min(length(q-vec2(1434.3,806.1)),length(q-vec2(1381.1,858.8)));pin=smoothstep(mix(6.,4.6,uEy),2.6,d);vec3 bl=mix(vec3(.012,.002,.002),vec3(.16,.012,.008),smoothstep(17.,30.,d)*.35),mk=mix(vec3(.50,.47,.40)*(.55+.45*noise(q*.5)),vec3(.34,.030,.022),smoothstep(12.,26.,d)*.75);a=mix(mix(mk,vec3(.010),smoothstep(15.5,13.5,d)*.55),bl,uEy);a=mix(a,vec3(.9,.86,.72),pin*(1.-.5*(1.-uEy)));} // 黑眼珠里只有针尖大的一点光
   {vec3 m=texture2D(uNor,vU).xyz*2.-1.;vec3 q0=dFdx(vW),q1=dFdy(vW);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 a1=cross(q1,n),a0=cross(n,q0),T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y;float d=max(dot(T,T),dot(B,B)),k=d<=0.?0.:inversesqrt(d);
     float pore=(noise(vP.xy*420.+vP.z*300.)-.5)*.5*skin*smoothstep(9.,3.,dist);n=normalize(T*(m.x+pore)*k*1.2+B*(m.y+pore*.7)*k*1.2+n*max(m.z,.35));} // 毛孔、布纹、伤口的凹凸
   a*=1.-.25*skin*fbm(vP.xy*22.+vP.z*17.);
   float nv=max(dot(n,v),0.),fr=pow(1.-nv,4.);vec3 r=reflect(-v,n);
   // 环境：头顶冷雨夜光；背后钠灯的脏橙；两侧残存的霓虹
-  float up=.5+.5*n.y;vec3 lit=mix(vec3(.022,.028,.030),vec3(.100,.128,.134),up);vec3 LB=normalize(vec3(.35,.75,-.62));float bk=max((dot(n,LB)+.25)/1.25,0.);lit+=vec3(.42,.235,.095)*bk*(1.-uDrain);lit+=uGloom*(vec3(.40,.54,.58)*max((dot(n,normalize(vec3(-.45,.55,-.70)))+.3)/1.3,0.)+vec3(.10,.13,.14)*up+vec3(.55,.25,.08)*max(dot(n,normalize(vec3(0.,-.1,1.))),0.)*(1.-uFreeze)*.55);
-  lit+=vec3(.20,.035,.022)*max(dot(n,normalize(vec3(-.92,.15,.2))),0.)*(1.-uDrain)+vec3(.018,.12,.095)*max(dot(n,normalize(vec3(.92,.2,.15))),0.)*(1.-uDrain);
-  vec3 c=a*lit;float sp=skin*.55+cloth*.16+hair*.5+eye*2.4+teeth*1.1,gl=skin*26.+cloth*12.+hair*34.+eye*180.+teeth*60.+3.;sp*=uWet;
+  float up=.5+.5*n.y;vec3 lit=mix(vec3(.022,.028,.030),vec3(.100,.128,.134),up);vec3 LB=normalize(vec3(.35,.75,-.62));float bk=max((dot(n,LB)+.25)/1.25,0.);lit=lit*.62+street(vW,n)*.95+SOD*.085*bk*(1.-uDrain)*(1.-uGloom);lit+=uGloom*(vec3(.40,.54,.58)*max((dot(n,normalize(vec3(-.45,.55,-.70)))+.3)/1.3,0.)+vec3(.10,.13,.14)*up+vec3(.55,.25,.08)*max(dot(n,normalize(vec3(0.,-.1,1.))),0.)*(1.-uFreeze)*.55);
+  vec3 c=a*lit;float sp=skin*.55+cloth*.16+hair*.5+eye*1.1+teeth*1.1,gl=skin*26.+cloth*12.+hair*34.+eye*180.+teeth*60.+3.;sp*=uWet;
   c+=vec3(.50,.30,.14)*pow(max(dot(r,LB),0.),gl*.6)*sp*.5*(1.-uDrain)+(vec3(.20,.235,.235)+uGloom*vec3(.45,.60,.64))*pow(1.-nv,2.6)*(.35+.65*up)*(skin+cloth*.7+hair*.7)*.62;
   // 手电
-  {vec3 l;float k=torchK(vW,l);if(k>.001){float nd=dot(n,l),w=mix(max(nd,0.),max((nd+.32)/1.32,0.),skin);vec3 C=TORCH*k;c+=a*C*w;c+=a*C*skin*vec3(.55,.06,.03)*smoothstep(.0,.35,w)*smoothstep(.55,.12,w)*.8;c+=C*pow(max(dot(n,normalize(l+v)),0.),gl)*sp*.16;c+=eye*vec3(.55,.72,.62)*k*pow(nv,3.)*.55;}} // 眼底反光
-  c+=eye*vec3(.10,.12,.10)*pow(nv,2.)*.6;c+=a*flash(vW,n)*1.4+fr*flash(vW,n)*.3;
-  {float kd=domIn(vW)*uKeep;c=mix(c,a*(vec3(.16)+vec3(.55)*max(dot(n,normalize(vec3(-.3,.6,.7))),0.))*.75+vec3(1.25)*pow(1.-nv,2.2)*(.35+.65*up)+vec3(1.1)*pow(max(dot(n,normalize(vec3(0.,.45,-.9))),0.),1.5)*.5,kd*.9);}c=mix(c,vec3(.40,.10,1.)*(.10+fr*1.6),uVio);c+=uHit*(vec3(.55,.030,.012)*(.25+fr*1.4)+a*vec3(1.2,.12,.05));gl_FragColor=vec4(world(c,vW,uKeep),1.);}`;
+  {vec3 l;float k=torchK(vW,l);if(k>.001){float nd=dot(n,l),w=mix(max(nd,0.),max((nd+.32)/1.32,0.),skin);vec3 C=TORCH*k;c+=a*C*w;c+=a*C*skin*vec3(.55,.06,.03)*smoothstep(.0,.35,w)*smoothstep(.55,.12,w)*.8;c+=C*pow(max(dot(n,normalize(l+v)),0.),gl)*sp*.16;c+=eye*vec3(.62,.70,.58)*min(k,1.6)*mix(.10,pin*.9,uEy);}} // 眼底反光
+  c+=eye*(vec3(1.,.95,.80)*pin*uEy*(1.5+.6*sin(uTime*13.+vW.x*9.))+vec3(.62,.66,.56)*smoothstep(4.,13.,dist)*(.35+.65*uEy)*(1.+1.2*uDark))*(1.-.75*uGloom);c+=(a*1.9+fr*.25)*uBolt*vec3(.80,.94,1.2)*(.04+max(dot(n,vec3(-.60,.50,.62)),0.));c+=a*flash(vW,n)*1.4+fr*flash(vW,n)*.3;
+  {float kd=domIn(vW)*uKeep;c=mix(c,a*(vec3(.16)+vec3(.55)*max(dot(n,normalize(vec3(-.3,.6,.7))),0.))*.75+vec3(1.25)*pow(1.-nv,2.2)*(.35+.65*up)+vec3(1.1)*pow(max(dot(n,normalize(vec3(0.,.45,-.9))),0.),1.5)*.5,kd*.9);}c*=1.-uSh*(1.-eye);c=mix(c,vec3(.40,.10,1.)*(.10+fr*1.6),uVio);c+=uHit*(vec3(.55,.030,.012)*(.25+fr*1.4)+a*vec3(1.2,.12,.05));gl_FragColor=vec4(world(c,vW,uKeep),1.);}`;
 
 class Corpse {
   constructor(foe, name, scale = 1) {
     const G0 = Corpses.get(name), T = Corpses.tex[name] || {}; this.G = G0; this.J = G0.j; this.s = scale; this.M = ZP.map(() => new THREE.Matrix4()); this.R = ZP.map(() => new THREE.Quaternion()); this.T = ZP.map(() => new THREE.Quaternion()); this.W = ZP.map(() => ({ q: new THREE.Quaternion(), p: V3() })); this.off = V3(); this.g = new THREE.Group(); this.g.scale.setScalar(scale); foe.g.add(this.g);
-    this.u = { uB: { value: this.M }, uMap: { value: T.m || null }, uNor: { value: T.k || null }, uWet: { value: 1 }, uHit: foe.u.uHit, uVio: foe.u.uVio, uKeep: foe.u.uKeep };
+    this.u = { uB: { value: this.M }, uMap: { value: T.m || null }, uNor: { value: T.k || null }, uWet: { value: 1 }, uEy: { value: 'cdes'.includes(name) || Math.random() < .5 ? 1 : 0 }, uSh: { value: 0 }, uHit: foe.u.uHit, uVio: foe.u.uVio, uKeep: foe.u.uKeep };
     this.m = new THREE.Mesh(G0.g, mat({ side: THREE.DoubleSide, uniforms: this.u, vertexShader: ZVS, fragmentShader: ZFS })); this.m.frustumCulled = false; this.g.add(this.m); this.seed = rnd(100); this.tw = [0, 0, 0]; this.d0 = i => this.J[i + 1].clone().sub(this.J[i]).normalize(); this.dA = { L: this.J[8].clone().sub(this.J[7]).normalize(), R: this.J[13].clone().sub(this.J[12]).normalize() }; this.dF = { L: this.J[9].clone().sub(this.J[8]).normalize(), R: this.J[14].clone().sub(this.J[13]).normalize() }; this.dH = { L: this.J[10].clone().sub(this.J[9]).normalize(), R: this.J[15].clone().sub(this.J[14]).normalize() }; this.rest = Math.min(this.J[18].y, this.J[21].y); this.first = 1;
   }
   e(b, x = 0, y = 0, z = 0) { this.T[ZB[b]].setFromEuler(Corpse.E.set(x, y, z, 'YXZ')); }
@@ -41,10 +41,14 @@ class Corpse {
   arm(s, A, F, H, curl = .5) { const k = s === 'L' ? 1 : -1, a = V3(A[0] * k, A[1], A[2]).normalize(), f = V3(F[0] * k, F[1], F[2]).normalize(), h = V3(H[0] * k, H[1], H[2]).normalize(), q1 = this.T[ZB['arm' + s]].setFromUnitVectors(this.dA[s], a), i1 = q1.clone().invert(), q2 = this.T[ZB['fore' + s]].setFromUnitVectors(this.dF[s], f.applyQuaternion(i1)), i2 = q2.clone().invert(); this.T[ZB['hand' + s]].setFromUnitVectors(this.dH[s], h.applyQuaternion(i1).applyQuaternion(i2)); const pn = V3(-this.dH[s].y * k, this.dH[s].x * k, 0).multiplyScalar(-1); this.T[ZB['fing' + s]].setFromUnitVectors(this.dH[s], this.dH[s].clone().addScaledVector(pn, curl * 1.4).normalize()); }
   /* k：跟随速度。越大动作越脆，抽搐感越强 */
   pose(dt, k = 12, ground = 1) {
+    if (this.stut > 0 && !this.first) { this.sa = (this.sa || 0) + dt; if (this.sa < (this.sn || 0)) return; dt = this.sa; this.sa = 0; k *= 1.7; this.sn = Math.random() < .16 ? rnd(.10, .24) * this.stut : rnd(.035, .085) * this.stut; } // 像掉帧的录像，一顿一顿地动
     const a = this.first ? 1 : 1 - Math.exp(-dt * k); this.first = 0; for (let i = 0; i < 22; i++) { this.R[i].slerp(this.T[i], a); const w = this.W[i], j = ZP[i]; if (j < 0) { w.q.copy(this.R[i]); w.p.copy(this.J[0]).add(this.off); } else { const P = this.W[j]; w.q.copy(P.q).multiply(this.R[i]); w.p.copy(this.J[i]).sub(this.J[j]).applyQuaternion(P.q).add(P.p); } }
+    if (this.gape > 0) this.W[5].p.add(V3(0, -.040 * this.gape, .006 * this.gape).applyQuaternion(this.W[4].q)); // 下巴脱臼
     let dy = 0; if (ground) { dy = this.rest - Math.min(this.W[18].p.y, this.W[21].p.y, ...(ground > 1 ? [this.W[10].p.y + .02, this.W[15].p.y + .02, this.W[17].p.y - .02, this.W[20].p.y - .02] : [])); this.dy = this.dy === undefined ? dy : this.dy + (dy - this.dy) * Math.min(1, dt * 22); dy = this.dy; }
     for (let i = 0; i < 22; i++) { const w = this.W[i]; w.p.y += dy; this.M[i].compose(w.p, w.q, Corpse.O).multiply(Corpse.X.makeTranslation(-this.J[i].x, -this.J[i].y, -this.J[i].z)); }
   }
+  // 两只眼睛的世界坐标
+  eyes() { const e = this.G.e, h = this.J[4]; return e.map(p => this.g.localToWorld(p.clone().sub(h).applyQuaternion(this.W[4].q).add(this.W[4].p))); }
   at(b, v = V3()) { return this.g.localToWorld(v.copy(this.W[ZB[b]].p)); }
   // 抽搐：平时几乎不动，偶尔猛地一抖
   twitch(dt, rate = 1) { for (let i = 0; i < 3; i++) { this.tw[i] *= Math.exp(-dt * 9); if (Math.random() < dt * rate) this.tw[i] = rnd(-1, 1); } return this.tw; }
@@ -61,6 +65,15 @@ class Corpse {
   }
   /* 扑过来：整个人前冲，双手抓向镜头，嘴张到最大 */
   lunge(dt, k) { this.e('hips', .35, 0, 0); this.e('spine', .3, 0, 0); this.e('chest', .25, 0, 0); this.e('neck', -.35, 0, .1); this.e('head', -.55, 0, .25); this.e('jaw', .75); this.e('thighL', -.9, 0, .1); this.e('shinL', .9); this.e('thighR', .5, 0, -.1); this.e('shinR', .6); this.e('footL', .1); this.e('footR', .5); this.arm('L', [.25, .05, 1], [-.05, .1, 1], [-.05, .1, 1], .15); this.arm('R', [.25, .15, 1], [-.02, .0, 1], [0, .3, 1], .15); this.pose(dt, 26, 0); }
+  /* 突脸：整张脸凑到镜头前，头疯狂抖动，两只手轮流抓 */
+  claw(dt, t, k, s) { this.gape = .35 + .75 * smooth(0, .25, t); const S = Math.sin, w = 1 - k * .35; this.e('hips', .20, 0, s * .10); this.e('spine', .22 + S(t * 11) * .05, 0, s * .10); this.e('chest', .20, S(t * 9) * .10, 0); this.e('neck', -.42, S(t * 17) * .10 * w, s * .10); this.e('head', -.46 - k * .16 + S(t * 33) * .07 * w, S(t * 26 + 1) * .13 * w, s * .26 + S(t * 29) * .13 * w); this.e('jaw', 1.05 + S(t * 47) * .12); this.e('clavL', 0, 0, .25); this.e('clavR', 0, 0, -.25); this.e('thighL', -.3); this.e('thighR', .2); this.e('shinL', .3); this.e('shinR', .4); const a = S(t * 10), b = S(t * 10 + 2.4); this.arm('L', [.55, .15 + a * .30, .85], [-.12, .30 + a * .35, 1], [-.35, .15 - a * .5, .8], .55); this.arm('R', [.55, .15 + b * .30, .85], [-.12, .30 + b * .35, 1], [-.35, .15 - b * .5, .8], .55); this.pose(dt, 30, 0); }
+  /* 折腰倒爬：肚皮朝天，脑袋倒挂着盯住你 */
+  bridge(dt, f, w, H, o = {}) {
+    const t = this.t = (this.t || this.seed) + dt, tw = this.twitch(dt, 3), S = Math.sin(f), C = Math.cos(f), S2 = Math.sin(f + 1.6); this.gape = .6 + .5 * w; this.off.set(S * .04, -.24 + .03 * Math.abs(C) + w * .05, 0); this.e('hips', -1.60 + C * .05, Math.PI + S * .14, S * .10); this.e('spine', -.16 + H * .3, S * .12, 0); this.e('chest', -.20 - C * .05, -S * .20, S * .08); this.e('neck', -.46, tw[0] * .25, S * .10); this.e('head', -.60 + H * .4, tw[0] * .5 + S * .08, (o.roll || .2) * .7 + tw[2] * .7); this.e('jaw', .60 + w * .5 + Math.abs(tw[1]) * .3); this.e('clavL', 0, 0, .3); this.e('clavR', 0, 0, -.3);
+    this.e('thighL', .42 - S * .46, .10, .30); this.e('shinL', 1.02 + S2 * .30); this.e('footL', -.55); this.e('thighR', .42 + S * .46, -.10, -.30); this.e('shinR', 1.02 - S2 * .30); this.e('footR', -.55); const a = (s, k) => this.arm(s, [.60, .30 + k * .40, -.62], [.10, .12 + k * .46, -1], [.10, .80, -.45], .1); a('L', -S); a('R', S); this.pose(dt, 26, 2);
+  }
+  /* 站着不动，歪着头看你 */
+  stare(dt, t, s = 1) { this.gape = 0; const S = Math.sin; for (const b of ['hips', 'spine', 'chest', 'thighL', 'thighR', 'shinL', 'shinR', 'clavL', 'clavR']) this.e(b); this.e('spine', .06); this.e('neck', .10, 0, .30 * s); this.e('head', .12, 0, .62 * s + (S(t * 1.7) > .97 ? .25 : 0)); this.e('jaw', .10); this.e('footL', 0); this.e('footR', 0); this.arm('L', [.10, -1, .05], [.03, -1, .06], [0, -1, .02], .1); this.arm('R', [.10, -1, .05], [.03, -1, .06], [0, -1, .02], .1); this.pose(dt, 9, 1); }
   /* 四肢着地狂爬 */
   crawl(dt, f, w, H, o = {}) {
     const t = this.t = (this.t || this.seed) + dt, tw = this.twitch(dt, 2.2), S = Math.sin(f), S2 = Math.sin(f + 3.3), C = Math.cos(f); this.off.set(S * .03, -.46 - .05 * Math.abs(C) - w * .10, -.10); this.e('hips', 1.12 + C * .06 - w * .22, S * .20, S * .10); this.e('spine', .20 + S * .06 + H * .3, S * .22, 0); this.e('chest', .12 - C * .10 - w * .15, -S * .30, S * .08); this.e('neck', -.62, S * .10 + tw[0] * .3, .1); this.e('head', -.80 + w * .1 - H * .4 + tw[1] * .12, tw[0] * .6 + S * .08, (o.roll || .3) + tw[2] * .5); this.e('jaw', .35 + w * .4 + Math.abs(tw[1]) * .3);

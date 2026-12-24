@@ -31,6 +31,8 @@ self.Gesture = (() => {
     const hit = segHit(l[5], l[8], l[9], l[12]) || segHit(l[6], l[8], l[10], l[12]);
     // 只比较手指之间的相对差别：摄像头里蜷起的手指常常看起来只弯了一半
     const low = Math.min(ix, mid), rest = (ring + pin) / 2, V = g => ({ g, e, tip, near });
+    // 食指中指都伸直、分得很开：两根手指像两条腿，往前走
+    if (low > .60 && rest < .34 && ring < .46 && tip > .85 && near > .50 && !hit) return V('walk');
     // 食指中指都伸直、指尖交叠或紧贴，另两指收起。剪刀手的指尖分得很开，不会误触
     if (low > .42 && rest < low - .17 && ring < .86 && pin < .8 && (near < .34 || tip < .25 || (near < .6 && tip < 1.2) || (hit && near < .8))) return V('cross');
     if (ix > .42 && mid < ix - .12 && rest < ix - .16) return V('point');
@@ -59,7 +61,8 @@ self.Gesture = (() => {
     const r = rules(w, l, prev), p = guess(w), q = w[0], m = w[9], tilt = (q.y - m.y) / (Math.hypot(q.x - m.x, q.y - m.y, q.z - m.z) || 1); r.p = p;
     // 手掌放平、朝着镜头时，伸出的食指和拳头几乎长得一样：这时一律算指向，拳头立起来才算握拳
     const up = tilt > .28, need = prev === 'point' ? .85 : prev === 'fist' ? .4 : tilt > .45 ? .55 : .8, fist = up && p[3] > need, pt = p[1] + (tilt < .45 && !fist && !up ? p[3] : 0);
-    r.g = r.g === 'cross' && p[2] > .15 || p[2] > .8 ? 'cross' : fist ? 'fist' : pt > (prev === 'point' ? .35 : .45) || r.g === 'point' && p[0] < .93 && p[3] < .5 ? 'point' : 'none'; r.f = up ? p[3] : 0; return r;
+    if (r.g === 'walk' && p[2] < .30 && p[3] < .6) { r.f = 0; return r; }
+    r.g = (r.g === 'cross' || r.g === 'walk') && p[2] > .15 || p[2] > .8 ? 'cross' : fist ? 'fist' : pt > (prev === 'point' ? .35 : .45) || r.g === 'point' && p[0] < .93 && p[3] < .5 ? 'point' : 'none'; r.f = up ? p[3] : 0; return r;
   }
   /*/NET*/
 
@@ -93,10 +96,10 @@ self.Gesture = (() => {
     constructor(side) { this.side = side; this.seen = false; this.g = 'none'; this.v = {}; this.lost = 9; this.aim = new Aim(); this.f = { x: 0, y: 0 }; }
     update(raw, dt, cap) {
       if (!raw) { this.lost += dt; if (this.lost > .28) { this.seen = false; this.g = 'none'; this.v = {}; this.aim.reset(); } return; }
-      this.lost = 0; this.seen = true; this.w = raw.w; this.l = raw.l; this.info = raw.c;
+      this.lost = 0; this.seen = true; this.w = raw.w; this.l = raw.l; this.l0 = raw.l0; this.info = raw.c;
       // 投票：命中的手势加分、其余缓慢扣分，单帧误判不会打断动作。指向只要认出一帧就生效
-      for (const g of ['none', 'point', 'cross', 'fist']) this.v[g] = clamp((this.v[g] || 0) + (g === raw.c.g ? dt * (g === 'none' ? .9 : 1.9) : -dt * (raw.c.g === 'none' ? 1 : 1.7)), 0, .26);
-      const top = Object.keys(this.v).reduce((a, b) => this.v[b] > this.v[a] ? b : a); if (top !== this.g && this.v[top] > (top === 'none' ? .11 : top === 'cross' ? .07 : top === 'fist' ? .10 : .012)) this.g = top;
+      for (const g of ['none', 'point', 'cross', 'fist', 'walk']) this.v[g] = clamp((this.v[g] || 0) + (g === raw.c.g ? dt * (g === 'none' ? .9 : 1.9) : -dt * (raw.c.g === 'none' ? 1 : 1.7)), 0, .26);
+      const top = Object.keys(this.v).reduce((a, b) => this.v[b] > this.v[a] ? b : a); if (top !== this.g && this.v[top] > (top === 'none' ? .11 : top === 'cross' ? .07 : top === 'fist' ? .10 : top === 'walk' ? .09 : .012)) this.g = top;
       const t = raw.l0[8], w = raw.w, L = .075;
       this.f = { x: (.5 - t.x) - (w[8].x - w[5].x) / L * DIR, y: (t.y - .42) + (w[8].y - w[5].y) / L * DIR };
       this.aim.push(.5 + (this.f.x - cal.x) * cal.gx, .5 + (this.f.y - cal.y) * cal.gy, cap / 1000);

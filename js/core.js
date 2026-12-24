@@ -8,12 +8,15 @@ const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 
 const G = {   // 所有材质共用同一份 uniform
   uTime: { value: 0 }, uRainT: { value: 0 }, uFreeze: { value: 0 },
   uDomR: { value: 0 }, uFlashP: { value: V3() }, uFlashC: { value: V3() },
-  uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 },
+  uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
   uTorP: { value: V3(.3, 1.5, 0) }, uTorD: { value: V3(0, 0, -1) }, uTor: { value: 1 }
 };
 
 const COMMON = /* glsl */`
-uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor;
+uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD;
+vec2 toC(vec2 p){return vec2(uPl.z*p.x+uPl.w*p.y,-uPl.w*p.x+uPl.z*p.y)+uPl.xy;}   // 画面坐标 → 城市坐标
+float inR(vec2 p,vec4 r){return step(r.x,p.x)*step(p.x,r.y)*step(r.z,p.y)*step(p.y,r.w);}
+float roofed(vec2 p,float y){return max(max(inR(p,vec4(-5.2,5.2,12.,62.))*step(y,7.6),inR(p,vec4(-9.5,9.5,94.,118.4))*step(y,4.6)),max(inR(p,vec4(-75.,75.,-46.4,-39.6))*step(y,9.),inR(p,vec4(-6.6,-.9,118.4,174.))*step(y,4.4)));}
 const vec3 TORCH=vec3(1.,.90,.74);
 float h11(float n){return fract(sin(n*127.1)*43758.5453);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -21,7 +24,7 @@ vec2 h22(vec2 p){float n=h21(p);return vec2(n,h21(p+n+3.1));}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}
 const vec3 VOID=vec3(.0016,.0015,.0017);   // 归墟的底色：近乎纯黑的漆面
-float sinkK(vec3 w){float k=uDomR>.01?smoothstep(0.,24.,uDomR-length(w.xz)-2.):0.;return uGloom>.01?max(k,smoothstep(.20,.92,uGloom)*smoothstep(-20.,-30.,w.z)*smoothstep(46.,34.,abs(w.x))):k;}   // 城市折进地面
+float sinkK(vec3 w){float k=uDomR>.01?smoothstep(0.,24.,uDomR-length(w.xz)-2.):0.;return uGloom>.01?max(k,smoothstep(.20,.92,uGloom)*max(uIn,smoothstep(-20.,-30.,w.z)*smoothstep(46.,34.,abs(w.x)))):k;}   // 城市折进地面
 float stars(vec3 d,float s,float cut){ // 圆的星点，最亮的几颗带十字星芒
   vec2 q=vec2(atan(d.x,-d.z)*s,asin(clamp(d.y,-1.,1.))*s);vec2 i=floor(q),f=fract(q)-.5;float r=h21(i+s);if(r<cut)return 0.;
   f-=(h22(i+3.)-.5)*.6;float m=h21(i+9.),sz=.045+.055*pow(m,5.);f/=sz;float l=length(f);
@@ -40,25 +43,45 @@ vec3 cosmos(vec3 d){
   return c;}
 vec3 haze(vec3 dir){ // 雨夜的城市天光：上方墨绿，地平线泛暖
   float h=clamp(dir.y,0.,1.);
-  vec3 night=mix(vec3(.026,.030,.027),vec3(.0035,.0060,.0070),pow(h,.34));
+  vec3 night=mix(vec3(.0165,.0205,.0225),vec3(.0022,.0036,.0050),pow(h,.36));
   vec3 dawn=mix(vec3(.62,.34,.24),vec3(.09,.17,.24),pow(h,.42));
-  return mix(mix(night,dawn,uDawn),vec3(.0050,.0072,.0082),uGloom*.92)+uViolet*vec3(.022,.004,.045)*(1.-h);
+  return mix(mix(night*(1.-.5*uDark)+uBolt*vec3(.030,.038,.056)*(.5+.9*h),dawn,uDawn),vec3(.0050,.0072,.0082),uGloom*.92)+uViolet*vec3(.022,.004,.045)*(1.-h);
 }
 // 手电：你手里唯一可靠的光
-float torchK(vec3 wp,out vec3 l){vec3 d=uTorP-wp;float D=length(d);l=d/D;float c=dot(-l,uTorD);float hot=smoothstep(.945,.992,c),mid=smoothstep(.80,.97,c),rim=smoothstep(.62,.90,c);return uTor*(hot*.55+mid*.40+rim*.07)*(.93+.07*noise(vec2(uTime*5.,3.)))*5.4/(2.5+D*.05+D*D*.0145);}
+float torchK(vec3 wp,out vec3 l){vec3 d=uTorP-wp;float D=length(d);l=d/D;float c=dot(-l,uTorD);float hot=smoothstep(.945,.992,c),mid=smoothstep(.80,.97,c),rim=smoothstep(.62,.90,c);return uTor*(hot*.55+mid*.40+rim*.07)*(.93+.07*noise(vec2(uTime*5.,3.)))*7.4/(2.5+D*.05+D*D*.0145);}
 vec3 torch(vec3 wp,vec3 n){vec3 l;float k=torchK(wp,l);return TORCH*k*max(dot(n,l),0.);}
+/* 街上真实存在的光源：四盏钠灯、三台售货机、一辆还亮着车灯的弃车。楼、路、车、僵尸都由它们照亮 */
+const vec3 SOD=vec3(1.,.50,.17),COOL=vec3(.72,.92,1.),HEAD=vec3(1.,.90,.72);
+float vendF(float k){return k<.5?1.:k<1.5?uLf.w:.9;}
+vec3 AMB(vec3 n){return vec3(.0165,.0215,.0265)*(.62+.38*n.y)*(1.-.55*uDark)+uBolt*vec3(.30,.38,.54)*(.045+.62*pow(max(dot(n,vec3(-.60,.50,.62)),0.),1.6));}
+vec3 headE(vec3 wp,vec3 n){vec3 d=wp-uHP;float L=length(d);d/=L;return HEAD*uLf.z*smoothstep(.955,.997,dot(d,uHD))*max(dot(n,-d)*.9+.1,0.)*7./(1.+L*L*.010);}
+vec3 street(vec3 wp,vec3 n){
+  vec3 E=headE(wp,n);for(int i=0;i<7;i++){vec3 d=uLP[i].xyz-wp;float q=dot(d,d)+.02;vec3 l=d*inversesqrt(q);E+=uLC[i].rgb*mix(1.,smoothstep(.10,.80,l.y),uLC[i].w)*max(dot(n,l)*.86+.14,0.)/(1.+q*uLP[i].w);}
+  return E*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark);}
+// 反射方向上能看见什么：低空的雾光、几盏灯、远处零星的窗
+vec3 envR(vec3 wp,vec3 r,float s){
+  float g=(s+8.)*.0085;vec3 c=mix(vec3(.006,.008,.010),vec3(.030,.036,.040),smoothstep(-.12,.10,r.y)*smoothstep(1.,.12,r.y)),q=vec3(0.);
+  for(int i=0;i<7;i++){vec3 d=uLP[i].xyz-wp;float e=dot(d,d)+.02;q+=uLC[i].rgb*pow(max(dot(r,d*inversesqrt(e)),0.),s*mix(.5,1.,uLC[i].w))/(1.+e*mix(.012,.0022,uLC[i].w));}
+  {vec3 d=uHP-wp;float e=dot(d,d);q+=HEAD*uLf.z*2.4*pow(max(dot(r,d*inversesqrt(e)),0.),s)/(1.+e*.0022);}c+=q*.36*g*(1.-uDrain*.9)*(1.-uGloom)*(1.-uDark);
+  vec2 rc=toC(r.xz)-uPl.xy;float a=atan(rc.x,-rc.y);c+=exp(-pow((r.y-.16)*4.5,2.))*mix(vec3(.10,.055,.026),vec3(.04,.075,.080),step(.5,fract(a*1.9)))*smoothstep(.50,.80,noise(vec2(a*11.,r.y*9.)))*(1.-uDrain*.9)*(1.-uGloom)*(1.-uDark);return c;}
+// 空气里的散射：雾、雨丝、灯光周围的光晕
+vec3 airL(vec3 wp){vec3 E=vec3(0.),d=wp-uHP;float L=length(d);for(int i=0;i<7;i++){vec3 e=uLP[i].xyz-wp;float q=dot(e,e)+.02;E+=uLC[i].rgb*mix(.5,smoothstep(.10,.80,e.y*inversesqrt(q)),uLC[i].w)/(1.+q*uLP[i].w);}return (E+HEAD*uLf.z*smoothstep(.95,.999,dot(d/L,uHD))*2.4/(1.+L*.05))*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark);}
 float domIn(vec3 wp){return uDomR>.01?smoothstep(uDomR+.2,uDomR-1.8,length(wp.xz)):0.;}
 vec3 flash(vec3 wp,vec3 n){vec3 d=uFlashP-wp;float q=dot(d,d);return uFlashC*max(dot(n,d)/sqrt(q+.01)*.7+.3,0.)/(1.+q*.09);}
 #if defined(CUT)&&defined(FRAG)
 uniform vec4 uCut,uCut2;uniform float uDis,uHot;uniform vec3 uEdge; // 被斩开的一半：刀口另一侧不画，之后化成灰
 #endif
 vec3 world(vec3 c,vec3 wp,float keep){
+#ifdef FRAG
+  if(keep<.5&&wp.y>.06&&wp.y<2.3&&(uDomR>.01||uGloom>.01)&&dot(wp.xz,wp.xz)<200.){float sk=sinkK(vec3(wp.x,0.,wp.z));if(sk>.02&&(wp.y+.6*sk*sk)/(1.-.998*sk)>2.7)discard;} // 屋顶折下来时不要糊在脸上
+  if(uBore.w>.001&&keep<.5&&wp.y>.06){vec3 A=vec3(0.,1.85,0.),D=uBore.xyz-A;float L=length(D),t=dot(wp-A,D)/L;vec3 q=wp-A-D*clamp(t/L,0.,1.);float R=mix(.8,uBoreR,clamp(t/L,0.,1.));float e=(R-length(q))*.55+(noise(wp.xy*1.7+wp.z*vec2(1.5,1.1))+noise(wp.zy*4.3+wp.x*vec2(3.1,2.3))*.5-.75)*2.2;e=mix(-3.,e,uBore.w);if(e>0.)discard;c+=vec3(.62,.16,1.9)*exp(e*3.3)*1.35*step(-3.,t);}
+#endif
 #if defined(CUT)&&defined(FRAG)
   float cutD=dot(wp,uCut.xyz)-uCut.w,cutE=dot(uCut2,uCut2)>0.?dot(wp,uCut2.xyz)-uCut2.w:-9.;if(max(cutD,cutE)>0.)discard;cutD=max(cutD,cutE);float ash=noise(wp.xy*5.+wp.z*3.)*.7+noise(wp.xy*17.)*.3;if(ash<uDis*1.05)discard;
   if(!gl_FrontFacing)c=mix(c,vec3(.020,.030,.034),.8);c+=uEdge*(exp(cutD*30.)*2.6*uHot+smoothstep(.12,.0,ash-uDis*1.05)*step(.01,uDis)*.9);
 #endif
   vec3 v=wp-cameraPosition;float d=length(v);
-  c=mix(c,haze(v/d),1.-exp(-pow(d*.0185,1.75)));{vec3 tl;c+=TORCH*torchK(cameraPosition+v*min(1.,9./d),tl)*.0042*smoothstep(4.,30.,d)*(1.-uGloom);}
+  c=mix(c,haze(v/d),1.-exp(-pow(d*.0165,1.7))); {vec3 tl;c+=TORCH*torchK(cameraPosition+v*min(1.,9./d),tl)*.0042*smoothstep(4.,30.,d)*(1.-uGloom)*(1.-uDark);}
   float k=domIn(wp);
   if(k>0.){
     c=mix(c,mix(c*vec3(.30,.42,.50),VOID,1.-exp(-d*.03)),k*(1.-keep));
@@ -98,37 +121,33 @@ const SOLID_V = /* glsl */`
 attribute vec4 aC; varying vec4 vC; varying vec3 vN,vW,vP;
 uniform float uFold,uWob,uWp;void main(){vC=aC;vP=position;vec3 q=position;if(uWob>0.){float k=clamp(-q.y,0.,3.);q.x+=sin(uTime*7.+k*5.+uWp)*k*uWob;q.z+=cos(uTime*5.3+k*4.+uWp)*k*uWob*.8;}vec4 w=modelMatrix*vec4(q,1.);if(uFold>.5){float sk=sinkK(w.xyz);w.y=w.y*(1.-.998*sk)-.6*sk*sk;}vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const SOLID_F = /* glsl */`
-varying vec4 vC; varying vec3 vN,vW,vP; uniform float uHit,uVio,uKeep,uGloss;
+varying vec4 vC; varying vec3 vN,vW,vP; uniform float uHit,uVio,uKeep,uGloss,uFold;
 vec2 plane(vec3 p,vec3 n){n=abs(n);return n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;}
 void main(){
-  vec3 n=normalize(vN),v=normalize(cameraPosition-vW);
+  vec3 n=normalize(vN),v=normalize(cameraPosition-vW);if(!gl_FrontFacing)n=-n;
   vec3 a=vC.rgb;float dist=length(cameraPosition-vW),nr=smoothstep(34.,8.,dist)*step(vC.a,1.2);
   vec3 on=normalize(cross(dFdx(vP),dFdy(vP)));vec2 q=plane(vP,on);
   float curv=clamp(length(fwidth(n))/(length(fwidth(vP))+1e-4)*.05,0.,1.);
   float gr=fbm(q*3.1+7.),fine=noise(q*46.);
   float streak=smoothstep(.55,.9,noise(vec2(q.x*13.,q.y*.9)))*(1.-abs(n.y));
-  a*=1.-nr*(.30*smoothstep(.42,.75,gr)+.22*streak+.07*fine);          // 污渍与雨水冲痕
+  a*=1.-nr*(.42*smoothstep(.40,.75,gr)+.30*streak+.10*fine);          // 污渍与雨水冲痕
   a=mix(a,a*1.35+.05,curv*nr*.55*smoothstep(.35,.6,gr));              // 棱边磨白
   // 挂在表面的水珠
   vec2 g=q*17.,ci=floor(g),cf=fract(g)-.5;float cr=.12+.24*h21(ci+3.);vec2 co=(h22(ci)-.5)*.45;
-  float bd=length((cf-co)/vec2(1.,1.25))/cr,bead=step(.58,h21(ci+8.))*smoothstep(1.,.75,bd)*nr*uGloss*smoothstep(16.,6.,dist);
+  float bd=length((cf-co)/vec2(1.,1.25))/cr,bead=step(.58,h21(ci+8.))*smoothstep(1.,.75,bd)*nr*uGloss*smoothstep(16.,6.,dist)*(1.-roofed(toC(vW.xz),vW.y-.2));
   vec2 bn=(cf-co)/cr;n=normalize(n+bead*vec3(bn.x,-bn.y*.8,0.)*.7);
-  // 两侧霓虹：左朱红、右薄荷绿，头顶是冷雨天光
-  float L=max(dot(n,normalize(vec3(-.9,.25,.35))),0.),R=max(dot(n,normalize(vec3(.9,.3,.25))),0.);
-  vec3 lit=vec3(.040,.050,.052)*(.6+.4*n.y)+(vec3(.24,.075,.045)*L+vec3(.030,.13,.105)*R)*(1.-uDrain*.8)+torch(vW,n)*1.1;
+  // 车漆 a=-1、玻璃 a=-2：清漆层倒映街灯；其余是粗糙的湿表面
+  float coat=step(vC.a,-.5),gls=step(vC.a,-1.5);float sd=max(dot(n,normalize(vec3(-.6,.5,.5))),0.);
+  vec3 lit=AMB(n)*1.25+street(vW,n)+torch(vW,n)*1.1+uGloom*(vec3(.030,.036,.038)+vec3(.115,.108,.100)*(max(dot(n,normalize(vec3(-.9,.25,.35))),0.)+max(dot(n,normalize(vec3(.9,.3,.25))),0.)));
   lit=mix(lit,vec3(.55,.47,.42)*(.7+.5*n.y),uDawn*.6);
-  vec3 c=a*lit;
-  float fr=pow(1.-max(dot(n,v),0.),3.);
-  vec3 r=reflect(-v,n);
-  float wet=pow(max(dot(r,normalize(vec3(-.6,.6,.5))),0.),38.)+pow(max(dot(r,normalize(vec3(.7,.5,.3))),0.),38.);
-  c+=uGloss*(fr*(vec3(.30,.13,.08)*step(n.x,0.)+vec3(.07,.22,.18)*step(0.,n.x))*.40+wet*.07);{vec3 tl;float tk=torchK(vW,tl);c+=TORCH*tk*uGloss*pow(max(dot(n,normalize(tl+v)),0.),36.)*.30;}
-  // 街道霓虹在湿表面上的倒影
-  float hz=exp(-pow((r.y-.12)*3.2,2.));float bars=smoothstep(.35,.75,noise(vec2(atan(r.x,-r.z)*7.,floor(r.y*7.))));
-  c+=uGloss*(.05+fr*.5)*hz*bars*mix(vec3(.05,.24,.20),vec3(.38,.13,.06),smoothstep(.2,-.2,r.x))*(1.-uDrain*.8)*(1.-domIn(vW));
+  vec3 c=a*lit*(1.-gls*.8);
+  float fr=pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);
+  vec3 en=envR(vW,r,mix(26.,260.,coat));c+=en*mix(uGloss*(.035+.40*fr),.055+.80*fr,coat)*(1.-uDawn*.5);
+  {vec3 tl;float tk=torchK(vW,tl);float h=max(dot(n,normalize(tl+v)),0.);c+=TORCH*tk*(uGloss*pow(h,36.)*.22*(1.-coat)*(1.-.75*uFold)+coat*(pow(h,420.)*1.1+pow(h,40.)*.018));}
   c+=bead*pow(max(dot(r,normalize(vec3(-.3,.85,.45))),0.),14.)*.8;
   float kd=domIn(vW)*uKeep;c=mix(c,a*(vec3(.05,.07,.09)+vec3(.30,.24,.17)*max(n.y,0.))+fr*(vec3(.62,.64,.70)*step(n.x,0.)+vec3(1.25,.72,.30)*step(0.,n.x))*.8,kd*.78);
   c+=a*flash(vW,n)+fr*flash(vW,n)*.35;
-  c+=a*vC.a*(1.+.12*sin(uTime*9.+vW.x));
+  c+=a*max(vC.a,0.)*(1.+.06*sin(uTime*9.+vW.x))*(1.-uDark*.985);
   c=mix(c,vec3(.40,.07,1.)*(.22+fr*1.3),uVio);
   c+=uHit*vec3(.30,.02,.012);
   gl_FragColor=vec4(world(c,vW,uKeep),1.);

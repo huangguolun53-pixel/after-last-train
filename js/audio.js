@@ -1,8 +1,15 @@
 /* 音色在 sounds.js 里（build/foley.py 离线合成的原创音色）；这里负责触发、变化、空间和混音。音色还没载入时，用振荡器顶上 */
 class Sound {
-  constructor() { this.on = true; this.B = {}; this.last = {}; if (self.SND) this.load(); else self.onSND = () => this.load(); }
+  constructor() { this.on = true; this.B = {}; this.last = {}; if (self.SND) this.load(); else self.onSND = () => this.load(); if (self.MUS) this.loadMus(); else self.onMUS = () => this.loadMus(); }
   // 提前解码，不用等点击
   async load() { const O = self.OfflineAudioContext || self.webkitOfflineAudioContext; if (!O) return; const d = new O(1, 1, 44100), S = self.SND; self.SND = null; await Promise.all(Object.keys(S).map(async k => { try { const b = atob(S[k]), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); this.B[k] = await new Promise((y, n) => { const p = d.decodeAudioData(a.buffer, y, n); p && p.catch && p.catch(n); }); } catch (e) { } })); this.loaded = Object.keys(this.B).length; this.ambient(); }
+  /* 配乐：四条同步的循环，按局势推拉。bed 底色、theme 走音的钢琴和女声、chase 追逐、boss 站长 */
+  async loadMus() { const O = self.OfflineAudioContext || self.webkitOfflineAudioContext; if (!O) return; const d = new O(1, 1, 32000), S = self.MUS, M = {}; self.MUS = null; for (const k in S) try { const b = atob(S[k]), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); M[k] = await new Promise((y, n) => { const p = d.decodeAudioData(a.buffer, y, n); p && p.catch && p.catch(n); }); } catch (e) { return; } this.M = M; this.startMus(); }
+  startMus() { const c = this.c; if (!c || !this.M || this.ml) return; const t = c.currentTime + .08; this.ml = {}; for (const [k, L] of [['bed', 48], ['theme', 48], ['chase', 24], ['boss', 24]]) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.M[k]; s.loop = true; s.loopStart = .1; s.loopEnd = .1 + L; g.gain.value = 0; s.connect(g).connect(this.mus); s.start(t, .1); this.ml[k] = g.gain; } }
+  score(frozen) {
+    const m = this.ml; if (!m) return; const t = this.c.currentTime, k = this.ten || 0, s = this.scene, on = (a, b) => smooth(a, b, k), V = frozen ? [0, 0, 0, 0] : { title: [.20, .23, 0, 0], pause: [.10, .10, 0, 0], go: [.17, .19 * (1 - .8 * on(.45, .8)), .30 * on(.45, .85), 0], fight: [.17, .075 * (1 - on(.15, .5)), .62 * on(.22, .75), 0], dark: [.06, 0, 0, 0], boss: [.12, 0, .20 * on(.5, .9), .78], lose: [.20, .15, 0, 0], win: [.05, .23, 0, 0] }[s] || [.17, .08, 0, 0];
+    ['bed', 'theme', 'chase', 'boss'].forEach((n, i) => m[n].setTargetAtTime(V[i], t, frozen || s === 'dark' ? .12 : i > 1 ? .8 : 1.6));
+  }
   // 放一个音色：同名的有几种变体，不连着重复，每次音高略有不同。没有就返回 false
   play(n, o = {}) {
     const c = this.c; if (!c) return true; let k = n; if (!this.B[k]) { let m = 0; while (this.B[n + m]) m++; if (!m) return false; let i = Math.floor(Math.random() * m); if (m > 1 && i === this.last[n]) i = (i + 1) % m; this.last[n] = i; k = n + i; }
@@ -27,7 +34,7 @@ class Sound {
     this.rv = c.createConvolver(); this.rv.buffer = ir; const rg = c.createGain(); rg.gain.value = .30; this.rv.connect(rg).connect(this.out);
     // 雨声
     const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const f = this.rf = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .35; this.rg = c.createGain(); this.rg.gain.value = .085; s.connect(f).connect(this.rg).connect(this.out); s.start();
-    this.next = c.currentTime + .2; this.step = 0; this.heat = 0; this.ambient();
+    this.next = c.currentTime + .2; this.step = 0; this.heat = 0; this.ambient(); this.startMus();
   }
   bus(o) { // 目的地：失真、音乐，或按怪物位置左右分布
     if (o.dist) return this.dist; if (o.mus) return this.mus; const p = o.pan; if (!p || !this.c.createStereoPanner) return this.out;
@@ -97,20 +104,37 @@ class Sound {
     g.connect(this.bus(o)); if (this.rv) { const r = c.createGain(); r.gain.value = o.rv === undefined ? .8 : o.rv; g.connect(r).connect(this.rv); } for (const x of [s, s2, n, lf]) { x.start(t); x.stop(t + d + .05); }
   }
   call(t, pan) {
+    if (t !== 'vendor' && t !== 'train' && this.c && this.c.currentTime - (this.fs || -9) > 4.2 && Math.random() < .62) { this.fs = this.c.currentTime; this.play('far', { v: .34, pan, j: .10 }); return; }
     const D = { jelly: ['groan', .24, .10], hound: ['snarl', .24, .12], crow: ['wail', .13, .10], vendor: ['giant', .50, .08] }[t]; if (D && this.play(D[0], { v: D[1], pan, j: D[2], rv: .55, lp: 5200 })) return;
     const k = rnd(.9, 1.12); if (t === 'jelly') this.voice(92 * k, 68 * k, rnd(1.1, 1.7), { v: .26, pan }); else this.voice(130 * k, 80 * k, .8, { v: .25, pan });
   }
   smash(k = 1, type, pan) { // 骨头、湿布和一声闷哼
-    if (this.play('bone', { v: .62 * k, pan, j: .12 })) { this.play('flesh', { v: .42 * k, pan, j: .12 }); const V = { jelly: ['die', .34, 1], hound: ['pain', .34, 1.15], crow: ['wail', .22, 1.3], vendor: ['giant', .75, .82] }[type]; if (V) this.play(V[0], { v: V[1], r: V[2], pan, rv: .4 }); if (type === 'vendor') this.play('stomp', { v: 1, at: .55, pan, r: .8 }); if (type === 'train') { this.play('roar0', { v: 1, r: .85 }); this.play('collapse', { v: .8, at: .5 }); this.thunder(.4, .9); this.thunder(1.2, .8, .5); } return; }
+    if (this.play('bone', { v: .62 * k, pan, j: .12 })) { this.play('flesh', { v: .42 * k, pan, j: .12 }); const V = { jelly: ['die', .34, 1], hound: ['pain', .34, 1.15], crow: ['wail', .22, 1.3], vendor: ['giant', .75, .82] }[type]; if (V) this.play(V[0], { v: V[1], r: V[2], pan, rv: .4 }); if (type !== 'vendor' && Math.random() < .30) this.play('scream', { v: .30 * k, pan, j: .08, rv: .5, r: 1.06 }); if (type === 'vendor') this.play('stomp', { v: 1, at: .55, pan, r: .8 }); if (type === 'train') { this.play('roar0', { v: 1, r: .85 }); this.play('collapse', { v: .8, at: .5 }); this.thunder(.4, .9); this.thunder(1.2, .8, .5); } return; }
     this.tone(118, { to: 34, d: .30, v: .55 * k, pan }); this.noise({ type: 'lowpass', f: 1300, to: 160, d: .28, v: .55 * k, pan, rv: 1 });
   }
   roar(d, pan) { if (this.B.roar0) { this.duck(d); this.play(d > 1.5 ? 'roar0' : 'roar1', { v: 1, pan, j: .06 }); return; } this.duck(d); this.voice(66, 34, d, { v: .75, pan, f: [420, 820, 1900], f2: [260, 560, 1500], rasp: 21, breath: .8, rv: 1.4 }); this.voice(99, 48, d * .9, { v: .35, pan, f: [700, 1300, 2600], f2: [380, 900, 2100], rasp: 33, at: .05 }); this.tone(41, { to: 26, d, a: .2, v: .8 }); }
-  lunge(pan) { if (this.play('snarl', { v: .72, pan, r: 1.1, rv: .15 })) return void this.play('toss', { v: .4, pan, r: 1.3 }); this.voice(190, 300, .42, { v: .34, pan, f: [800, 1500, 2900], f2: [1000, 1900, 3200], rasp: 38, breath: 1.1, a: .5 }); }
+  lunge(pan) { this.shriek(pan, .95); if (this.play('snarl', { v: .72, pan, r: 1.1, rv: .15 })) return void this.play('toss', { v: .4, pan, r: 1.3 }); this.voice(190, 300, .42, { v: .34, pan, f: [800, 1500, 2900], f2: [1000, 1900, 3200], rasp: 38, breath: 1.1, a: .5 }); }
+  /* 尖叫：近的刺耳，远的带长混响 */
+  shriek(pan, v = 1) { this.play('scream', { v: .62 * v, pan, j: .07, rv: .25 }); }
+  scare(pan) { this.duck(2.2); if (this.play('jump', { v: 1.75, pan: pan * .5, j: .03 })) return; this.voice(520, 240, 1.2, { v: .8, pan, f: [950, 1700, 3100], rasp: 60, breath: 1.2, a: .06 }); }
+  crackle(pan, k = .7) { this.play('crack', { v: .75 * k, pan, j: .08 }); }
+  skitter(pan, k) { this.play('skit', { v: .30 * k, pan, j: .14 }); }
+  slap(pan) { this.play('slap', { v: 1.1, pan, j: .05 }); }
+  gone(pan) { this.play('sting', { v: .55, pan: pan * .6, j: .04 }); this.play('whisper', { v: .7, pan }); }
+  power(on) { this.play(on ? 'pwon' : 'pwoff', { v: 1.05, j: 0 }); if (!on) this.duck(5.2); }
+  bolt(i) { this.play('bolt', { v: .8 + .2 * i, j: .08, pan: [-.5, .5, 0][i] }); }
+  odd(pan) { const L = ['knock', 'music', 'scrape', 'sob', 'knock', 'giggle'], n = L[this.od = ((this.od || 0) + 1 + Math.floor(Math.random() * 3)) % 6]; this.play(n, { v: { knock: .42, music: .30, scrape: .34, sob: .36, giggle: .30 }[n], pan, j: .04, rv: .4 }); }
+  // 压迫感：怪物越近越多，弦乐越紧；受惊之后的喘气声
+  tense(k) { this.ten = k; if (!this.c || !this.B.tense) return; const l = this.tl || (this.tl = this.lp('tense', 6, this.mus)); if (l) { l.g.setTargetAtTime((this.ml ? .15 : .34) * k * k, this.c.currentTime, .5); l.r.setTargetAtTime(.92 + .16 * k, this.c.currentTime, .8); } }
+  breathe(k) { if (!this.c || !this.B.pant) return; const l = this.pl || (this.pl = this.lp('pant', 3.2)); if (l) { l.g.setTargetAtTime(.40 * k, this.c.currentTime, .35); l.r.setTargetAtTime(.88 + .22 * k, this.c.currentTime, .5); } }
+  creep(pan) { this.play('creep', { v: 1.1, pan, j: .04 }); }
+  bite(pan) { this.play('flesh', { v: 1, pan, r: .8 }); this.play('bone', { v: .9, pan, at: .05 }); this.play('snarl', { v: .7, pan, at: .1, r: .8 }); }
+  horde() { this.duck(3); this.play('horde', { v: .95, j: 0 }); }
   whisper(pan) { if (this.play('whisper', { v: .55, pan })) return; for (let i = 0; i < 3; i++) this.noise({ at: i * .13 + rnd(.05), f: rnd(1900, 3600), q: 2.2, d: .16, a: .05, v: .10, pan, rv: 1 }); this.tone(1480, { to: 1560, d: .9, a: .3, v: .018, rv: 1, pan }); }
   stomp(pan, k = 1) { if (this.play('stomp', { v: .60 * k, pan, j: .1 })) return; this.tone(62, { to: 27, d: .34, v: .75 * k, pan }); this.noise({ type: 'lowpass', f: 420, to: 70, d: .26, v: .6 * k, pan, rv: 1 }); }
   combo(n) { if (n % 5) return; const p = [0, 3, 5, 7, 10], k = Math.min(n - 1, 14), f = 523 * Math.pow(2, (p[k % 5] + 12 * Math.floor(k / 5)) / 12); if (this.play('bell2', { v: .17, r: f / 880, j: 0 })) return; this.tone(f, { d: .32, type: 'triangle', v: .26, rv: 1 }); this.tone(f * 2, { at: .03, d: .24, v: .11, rv: 1 }); } // 连击越高音越高
   toss(pan) { if (this.play('toss', { v: .8, pan })) return; this.noise({ f: 500, to: 2200, d: .3, a: .08, v: .5, pan }); this.tone(700, { d: .1, type: 'triangle', v: .3, pan }); }
-  warn(pan) { if (this.play('snarl', { v: .55, pan, r: .82, rv: .2 })) return; this.voice(105, 140, .6, { v: .30, pan, f: [520, 1200, 2600], f2: [700, 1500, 2900], rasp: 30, a: .3 }); }
+  warn(pan) { if (Math.random() < .55) this.shriek(pan, .5); if (this.play('snarl', { v: .55, pan, r: .82, rv: .2 })) return; this.voice(105, 140, .6, { v: .30, pan, f: [520, 1200, 2600], f2: [700, 1500, 2900], rasp: 30, a: .3 }); }
   block() { if (this.play('hit', { v: 1, r: .7 })) return void this.play('bell2', { v: .5, r: .6 }); this.tone(180, { to: 60, d: .4, v: .6 }); for (const f of [523, 659, 988]) this.tone(f, { d: .7, type: 'triangle', v: .12, rv: 1 }); this.noise({ f: 1200, d: .3, v: .45, rv: 1 }); }
   hurt() { if (this.play('hurt', { v: .95 })) return; this.tone(170, { to: 40, d: .55, type: 'sawtooth', v: .5, lp: 1000, dist: 1 }); this.noise({ type: 'lowpass', f: 900, to: 120, d: .5, v: .6 }); this.tone(1046, { to: 740, d: .3, type: 'square', v: .05, lp: 2000 }); }
   heart() { if (this.play('heart', { v: .85, j: .02 })) return; this.tone(62, { to: 40, d: .14, v: .55 }); this.tone(56, { at: .2, to: 36, d: .16, v: .42 }); }
@@ -118,13 +142,17 @@ class Sound {
   ready(k) { if (this.B.bell2) { [0, 7, 12].forEach((s, i) => this.play('bell2', { at: i * .075, v: .15 - i * .02, r: (k ? 1 : .75) * Math.pow(2, s / 12) * .75, j: 0, pan: (i - 1) * .4 })); return; } [0, 4, 7, 12].forEach((s, i) => this.tone((k ? 523 : 392) * Math.pow(2, s / 12), { at: i * .06, d: .6, type: 'triangle', v: .15, rv: 1 })); this.noise({ f: 6000, d: .4, a: .1, v: .05, rv: 1 }); }
   train() { if (this.play('train', { v: .50, j: 0 })) return; this.noise({ type: 'lowpass', f: 180, to: 900, d: 1.5, a: .5, v: .7, rv: 1 }); this.tone(58, { to: 190, d: 1.4, a: .5, type: 'sawtooth', v: .12, lp: 500, lpTo: 1400 }); for (let i = 0; i < 7; i++) for (const k of [0, .075]) this.noise({ at: .12 + 1.15 * Math.pow(i / 7, .62) + k, f: 700, to: 180, d: .07, q: 1.4, v: .55, pan: .6 - i * .2 }); } // 末班车开走
   horn() { this.roar(1.9, 0); if (this.B.vib) { for (const [r, p] of [[.445, -.4], [.471, .4], [.63, 0]]) this.play('vib', { r, v: .26, pan: p, rTo: r * .95, rd: 2.4, j: 0 }); return; } for (const f of [146.8, 155.6, 207.7]) this.tone(f, { d: 2.4, a: .3, type: 'sawtooth', v: .10, lp: 900, rv: 1, vib: .8, vd: .01 }); }
+  foot(hard, pan) { if (this.play(hard ? 'stt' : 'stw', { v: hard ? .15 : .17, pan, j: .09 })) return; this.tone(100, { to: 55, d: .06, v: .12, pan }); this.noise({ f: 1800, to: 700, d: .07, q: .6, v: .08, pan }); }
+  pick() { if (this.play('pick', { v: .55, j: 0 })) return; this.tone(523, { to: 784, d: .3, type: 'triangle', v: .2, rv: 1 }); }
+  slam() { this.duck(1.2); if (this.play('slam', { v: 1.0, j: .02, rv: .3 })) return; this.tone(70, { to: 28, d: .6, v: .8 }); this.noise({ type: 'lowpass', f: 1200, to: 120, d: .4, v: .7, rv: 1 }); }
+  phone(pan, k = 1) { this.play('ring', { v: .30 * k, pan, j: 0, rv: .4 }); }
   chime() { if (this.B.vib) { [330, 262, 294, 196].forEach((f, i) => this.play('vib', { at: i * .42, r: f / 330, rTo: f / 330 * .982, rd: 2, v: .17, j: 0, pan: (i % 2 - .5) * .4 })); return; } [330, 262, 294, 196].forEach((f, i) => { this.tone(f, { at: i * .42, to: f * .985, d: 1.7, type: 'triangle', v: .13, rv: 1, vib: 1.1, vd: .008 }); this.tone(f * 2.01, { at: i * .42, d: 1, v: .02, rv: 1 }); }); this.noise({ f: 1600, d: 2, a: .2, q: .4, v: .03, rv: 1 }); } // 走音的车站提示音
   click() { if (this.play('tick', { v: .55, j: .03 })) return; this.tone(880, { to: 1320, d: .09, type: 'triangle', v: .34 }); this.noise({ type: 'highpass', f: 5000, d: .03, v: .3 }); }
   duck(s) { if (!this.c) return; const g = this.mus.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.18, t, .05); g.setTargetAtTime(1, t + s, .35); } // 放大招时压低音乐
-  // 没有旋律：低频嗡鸣、远处的铁轨声、偶尔一声说不清来源的响动。越危急，心跳越近
+  // 配乐之外：远处的铁轨声、偶尔一声说不清来源的响动。越危急，心跳越近（配乐没载入时用振荡器垫底）
   tick(playing, frozen, dt) {
-    if (!this.c) return; const c = this.c; this.rg.gain.setTargetAtTime(frozen ? .002 : .105, c.currentTime, .12); if (this.rain) this.rain.g.setTargetAtTime(frozen ? .008 : .105, c.currentTime, .14); if (c.currentTime - this.next > .8) this.next = c.currentTime; const B = .5;
-    while (this.next < c.currentTime + .15) { const s = this.step, at = Math.max(0, this.next - c.currentTime), h = this.heat; if (!frozen) { if (s % 12 === 0) { const f = [36.7, 34.6, 38.9, 32.7][(s / 12 | 0) % 4]; this.tone(f, { mus: 1, at, d: 8.5, a: 2.6, type: 'sawtooth', v: .20, lp: 120 + h * 60, vib: .13, vd: .012 }); this.tone(f * 2.996, { mus: 1, at, d: 8.5, a: 3.2, type: 'triangle', v: .045, vib: .21, vd: .010, rv: 1 }); this.tone(f * 5.66, { mus: 1, at, d: 7, a: 3.6, v: .014 + h * .012, vib: .4, vd: .02, rv: 1 }); }
+    if (!this.c) return; const c = this.c; this.rg.gain.setTargetAtTime(frozen ? .002 : .105, c.currentTime, .12); if (this.rain) this.rain.g.setTargetAtTime((frozen ? .008 : this.dim ? .018 : .105) * (1 - .62 * (this.roof || 0)), c.currentTime, .16); if (c.currentTime - this.next > .8) this.next = c.currentTime; const B = .5; this.score(frozen);
+    while (this.next < c.currentTime + .15) { const s = this.step, at = Math.max(0, this.next - c.currentTime), h = this.heat; if (!frozen) { if (s % 12 === 0 && !this.ml) { const f = [36.7, 34.6, 38.9, 32.7][(s / 12 | 0) % 4]; this.tone(f, { mus: 1, at, d: 8.5, a: 2.6, type: 'sawtooth', v: .20, lp: 120 + h * 60, vib: .13, vd: .012 }); this.tone(f * 2.996, { mus: 1, at, d: 8.5, a: 3.2, type: 'triangle', v: .045, vib: .21, vd: .010, rv: 1 }); this.tone(f * 5.66, { mus: 1, at, d: 7, a: 3.6, v: .014 + h * .012, vib: .4, vd: .02, rv: 1 }); }
       if (playing && s % (h > .6 ? 2 : h > .3 ? 3 : 4) === 0) { if (!this.play('heart', { mus: 1, at, v: .13 + .13 * h, j: .02 })) { this.tone(54, { mus: 1, at, to: 36, d: .16, v: .34 }); this.tone(50, { mus: 1, at: at + .2, to: 33, d: .18, v: .24 }); } }
       if (Math.random() < .035) { const p = rnd(-1, 1), k = Math.random(); if (k < .3 && this.play('groan', { at, v: .06, pan: p, rv: 1.1, lp: 900, r: .85 })) ; else if (k < .42 && this.play('thunder', { at, v: .10, pan: p, lp: 420, r: .8 })) ; else if (k < .3) this.voice(rnd(75, 110), rnd(55, 80), rnd(1.4, 2.4), { at, v: .035, pan: p, rv: 1.6 }); else if (k < .55) this.tone(rnd(1700, 2600), { mus: 1, at, to: rnd(1500, 2400), d: 2.2, a: .9, v: .012, rv: 1, pan: p, vib: 5, vd: .01 }); else if (k < .8) { this.noise({ mus: 1, at, type: 'lowpass', f: 260, to: 90, d: 1.1, v: .22, pan: p, rv: 1 }); } else for (let i = 0; i < 4; i++) this.noise({ mus: 1, at: at + i * .17, f: 900, q: 6, d: .05, v: .10, pan: p, rv: 1 }); } } this.next += B; this.step++; }
   }
