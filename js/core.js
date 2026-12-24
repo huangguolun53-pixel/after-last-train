@@ -16,7 +16,7 @@ const COMMON = /* glsl */`
 uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD;
 vec2 toC(vec2 p){return vec2(uPl.z*p.x+uPl.w*p.y,-uPl.w*p.x+uPl.z*p.y)+uPl.xy;}   // 画面坐标 → 城市坐标
 float inR(vec2 p,vec4 r){return step(r.x,p.x)*step(p.x,r.y)*step(r.z,p.y)*step(p.y,r.w);}
-float flatK(vec2 p){return max(max(inR(p,vec4(5.2,22.4,42.4,45.6)),inR(p,vec4(19.2,22.4,45.6,59.))),max(inR(p,vec4(12.8,19.2,55.8,59.)),inR(p,vec4(12.8,16.,59.,62.))));}
+float flatK(vec2 p){return max(max(max(inR(p,vec4(11.8,22.5,30.2,42.4)),max(inR(p,vec4(-16.6,-9.6,104.4,118.4)),inR(p,vec4(-12.4,-6.6,118.4,122.5)))),max(inR(p,vec4(5.2,22.4,42.4,45.6)),inR(p,vec4(19.2,22.4,45.6,59.)))),max(inR(p,vec4(12.8,19.2,55.8,59.)),inR(p,vec4(12.8,16.,59.,62.))));}
 float laneK(vec2 p){return max(max(inR(p,vec4(-12.4,-9.2,10.8,30.4)),inR(p,vec4(-21.2,-9.2,27.2,30.4))),max(max(inR(p,vec4(-27.2,-17.8,26.,38.2)),inR(p,vec4(-21.6,-18.6,38.2,50.4))),inR(p,vec4(-21.6,-5.2,47.4,50.4))));}
 float deepR(vec2 p,float y){return max(max(inR(p,vec4(3.7,7.3,131.9,194.6))*step(y,2.6),inR(p,vec4(.6,9.1,190.,262.))*step(y,4.1)),max(inR(p,vec4(9.,31.2,214.,256.2))*step(y,3.1),inR(p,vec4(-22.8,-19.,67.2,70.8))*step(y,2.5)));}
 float roofed(vec2 p,float y){return max(max(inR(p,vec4(-5.2,5.2,12.,60.))*step(y,7.6),inR(p,vec4(-9.5,9.5,94.,118.4))*step(y,4.6)),max(max(inR(p,vec4(-75.,75.,-46.4,-39.6))*step(y,9.),inR(p,vec4(-6.6,-.9,118.4,174.))*step(y,4.4)),max(inR(p,vec4(-9.2,-5.2,47.4,50.4))*step(y,3.3),max(flatK(p)*step(y,2.75),deepR(p,y)))));}

@@ -100,7 +100,7 @@ class Sound {
     const k = rnd(.9, 1.12); if (t === 'jelly') this.voice(92 * k, 68 * k, rnd(1.1, 1.7), { v: .26, pan }); else this.voice(130 * k, 80 * k, .8, { v: .25, pan });
   }
   smash(k = 1, type, pan) { // 骨头、湿布和一声闷哼
-    if (this.play('bone', { v: .62 * k, pan, j: .12 })) { this.play('flesh', { v: .42 * k, pan, j: .12 }); const V = { jelly: ['die', .34, 1], hound: ['pain', .34, 1.15], crow: ['wail', .22, 1.3], vendor: ['giant', .75, .82] }[type]; if (V) this.play(V[0], { v: V[1], r: V[2], pan, rv: .4 }); if (type !== 'vendor' && Math.random() < .30) this.play('scream', { v: .30 * k, pan, j: .08, rv: .5, r: 1.06 }); if (type === 'vendor') this.play('stomp', { v: 1, at: .55, pan, r: .8 }); if (type === 'train') { this.play('roar0', { v: 1, r: .85 }); this.play('collapse', { v: .8, at: .5 }); this.thunder(.4, .9); this.thunder(1.2, .8, .5); } return; }
+    if (this.play('bone', { v: .62 * k, pan, j: .12 })) { this.play('flesh', { v: .42 * k, pan, j: .12 }); if (type === 'vendor') this.play('stomp', { v: 1, at: .55, pan, r: .8 }); if (type === 'train') { this.play('roar0', { v: 1, r: .85 }); this.play('collapse', { v: .8, at: .5 }); this.thunder(.4, .9); this.thunder(1.2, .8, .5); } return; }
     this.tone(118, { to: 34, d: .30, v: .55 * k, pan }); this.noise({ type: 'lowpass', f: 1300, to: 160, d: .28, v: .55 * k, pan, rv: 1 });
   }
   roar(d, pan) { if (this.B.roar0) { this.duck(d); this.play(d > 1.5 ? 'roar0' : 'roar1', { v: 1, pan, j: .06 }); return; } this.duck(d); this.voice(66, 34, d, { v: .75, pan, f: [420, 820, 1900], f2: [260, 560, 1500], rasp: 21, breath: .8, rv: 1.4 }); this.voice(99, 48, d * .9, { v: .35, pan, f: [700, 1300, 2600], f2: [380, 900, 2100], rasp: 33, at: .05 }); this.tone(41, { to: 26, d, a: .2, v: .8 }); }

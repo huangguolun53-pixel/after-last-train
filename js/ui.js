@@ -42,10 +42,10 @@ async function startCam() {
   }
 }
 (async () => {
-  $('hp').innerHTML = '<svg viewBox="0 0 34 34"><path d="M17 3c5.500 8 9.500 12.500 9.500 18a9.500 9.500 0 0 1-19 0C7.500 15.500 11.500 11 17 3z" fill="#8e1c14"/><path d="M12 21c0 3 2 5 4.500 5.500" fill="none" stroke="#e6b9a8" stroke-width="1.800" stroke-linecap="round" opacity=".6"/></svg>'.repeat(5);
+  $('hp').innerHTML = '<span>体力</span><b id="hpN" class="num">200</b>';
   document.querySelectorAll('canvas[data-pose]').forEach(icon); document.body.dataset.ui = 'home';
   // 招牌要用网页字体绘制，最多等 2.5 秒，等不到就用系统字体
-  try { await Promise.race([Promise.all([document.fonts.load('700 104px "Noto Sans SC"', '　〜いうくけしずたでとなのはばまむらりろウオカグケゲコズセタッテドヒビプホボマミムメラリルレロンー一丁三上不东乗乾了人从仏们体你便修候停傘光具写処出刚动占印厢去又口古只各呢商喫営回在堂報場墙夜头它宮宿局屋常店形急才整日时映是時書最月有本業極横氷没河消深済渋湯物玻珈理琲璃用画番病発的相看真眼着穿第米純終緊線者脚腐花茶荘薬街西见角計談警谷豆貸費質跟路身車车过近还送通道避酒里金銀鍵鏡银院隔雀難雨電非館駅駐髪魚鳴麺麻')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+  try { await Promise.race([Promise.all([document.fonts.load('700 104px "Noto Sans SC"', '　。〇「」〜いうくけしずたでとなのはばまむらりろウオカグケゲコズセタッテドヒビプホボマミムメラリルレロンー一丁三上不东个么乗也乾了二五人从仏他们会住体你便修候借停傘光全共兵具写冷処出刚副动務十占印厢去又发口古句只叫台各后呢响商喫営四回在坐堂報場墙外夜天头子它安完室宮宿就局屉屋差己常店开当形往快怎急才抬抽拉接控摆数整日早时映是時晚書最月有本来柜格桌梯椅業極横次每氷没河消深済渋湯满物现玻珈理琲璃用电画番病発登的监相看真眼着碗空穿站第筷米純終緊線者脚腐自花茶荘薬街西要见角計談警记话说谷豆貸費質走跟路身車车转过近还送通道避都酒醒里金銀鍵鏡银锁長门院隔雀難雨電霊非面館駅駐髪魚鳴麺麻')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
   try { game = new Game(); } catch (e) { console.error(e); document.querySelector('h1+p').textContent = '这台设备的浏览器没有开启 3D 图形（WebGL），游戏画不出来。请换用最新版 Chrome 或 Edge。'; document.querySelector('.acts').remove(); return; }
   game.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const leave = () => { const c = document.body.classList; c.add('leave'); setTimeout(() => c.remove('leave'), 1000); }; $('goCam').onclick = startCam; $('ldRetry').onclick = startCam; $('goMouse').onclick = $('ldMouse').onclick = () => rules('mouse'); $('rGo').onclick = () => { leave(); UI.hide(); game.begin(UI.next || 'mouse'); }; $('pGo').onclick = () => game.pause(); { const r = $('sens'); r.value = game.sens; $('sensV').textContent = game.sens.toFixed(1); r.oninput = () => { game.sens = +r.value; $('sensV').textContent = game.sens.toFixed(1); try { localStorage.setItem('last-train-sens', r.value); } catch (e) { } }; } $('pQuit').onclick = $('ovQuit').onclick = UI.home; $('ovGo').onclick = () => { UI.hide(); game.begin(game.input); };

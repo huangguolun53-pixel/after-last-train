@@ -25,7 +25,7 @@ const OnnaMix = { // 接管原来那个“一直在看你的人”
   dress() { this.veil = new Veil(this.z); this.z.u.uSh.value = .10; this.lastP = V3(); this.vel = V3(); },
   // 每帧整理头发和裙摆
   sway(raw) { if (!this.g.visible) return; const p = this.g.position, v = this.vel; if (raw > 0) v.copy(this.lastP).sub(p).multiplyScalar(Math.min(1, .10 / Math.max(raw, .008))); if (v.lengthSq() > .7) v.setLength(.7); this.lastP.copy(p); this.g.updateMatrixWorld(true); this.veil.drift(v); },
-  ceil() { const P = this.game.world.P, r = LANE.at(P.x, P.z); return { flat: 2.62, car: 2.36, tube: 3.7, ward: 2.92 }[r] || (P.z > 95 && P.z < 117 && Math.abs(P.x) < 9 ? 4.5 : 0); },
+  ceil() { const P = this.game.world.P, r = LANE.at(P.x, P.z); return { flat: 2.62, car: 2.36, tube: 3.7, ward: 2.92, apt: 2.45, off: 2.64 }[r] || (P.z > 95 && P.z < 117 && Math.abs(P.x) < 9 ? 4.5 : 0); },
   begin2(m) { // 选一种出场
     const G0 = this.game, W = G0.world, S = G0.sfx; this.mode = m; this.mt = 0; this.k = 0; this.z.first = 1; this.g.rotation.set(0, 0, 0); this.g.scale.set(1, 1.10, 1); this.veil.u.uPt.value = 0; this.sd = Math.random() < .5 ? -1 : 1;
     if (m === 'far') { let s = null; const v = V3(); for (let i = 0; i < 16 && !s; i++) { const q = W.spot(11, 24, 'see'); if (!q) break; v.set(q.x, 1.6, q.z).project(G0.cam); if (Math.abs(v.x) < .82) s = q; } if (!s) return this.off2(3); this.g.position.copy(s); this.nx = 2.6; S.play('nhum', { v: .55, pan: PAN(s), rv: .7, lp: 2600 }); }

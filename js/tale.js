@@ -38,8 +38,8 @@ class Tale {
   tick(raw, off) {
     const G0 = this.G, W = G0.world, P = W.P, x = P.x, z = P.z, r = LANE.at(x, z), go = !!G0.go; if (off) return this.tvs(raw, ''); const busy = !this.near && !!(G0.bo || G0.lurk || G0.pre > 0 || G0.ult || G0.dom || G0.tem || G0.sea || G0.vo || G0.out), awake = G0.foes.some(f => !f.dead && !f.nap && !LIE(f) && !(f.hold > 5) && FAR(f.g.position) < 13);
     // 空无一人的地方，人会不自觉放慢脚步；一旦有东西追上来就跑
-    const s = this.ride ? .30 : go && this.creep ? this.creep : go && !awake && (r === 'lane' || r === 'flat') ? .54 : go && !awake && DEEP.is(r) ? .66 : 1; this.slow = lerp(this.slow, s, 1 - Math.exp(-raw * (s > this.slow ? 6 : s < .3 ? 9 : 2)));
-    if (go && (r === 'lane' || r === 'flat' || DEEP.is(r)) || this.ride) { G0.vc = Math.max(G0.vc || 0, 8); G0.tc = Math.max(G0.tc || 0, 6); G0.sq = []; } // 这里的惊吓由剧情安排，别的先等等
+    const s = this.ride ? .30 : go && this.creep ? this.creep : go && !awake && (r === 'lane' || r === 'flat') ? .54 : go && !awake && (DEEP.is(r) || r === 'apt' || r === 'off') ? .66 : 1; this.slow = lerp(this.slow, s, 1 - Math.exp(-raw * (s > this.slow ? 6 : s < .3 ? 9 : 2)));
+    if (go && (r === 'lane' || r === 'flat' || r === 'apt' || r === 'off' || DEEP.is(r)) || this.ride) { G0.vc = Math.max(G0.vc || 0, 8); G0.tc = Math.max(G0.tc || 0, 6); G0.sq = []; } // 这里的惊吓由剧情安排，别的先等等
     this.doors(raw); this.notes(raw); this.tvs(raw, r); if (this.w) this.pose(raw); if (busy) return;
     if (go) { if (r === 'lane') this.lane(x, z, raw); else if (r === 'flat') this.flat(x, z); else if (r === 'car' && G0.go.i === 4) this.car(x, z); else if (r === 'tube' && G0.go.i === 5) this.tubeGo(x, z); else if (r === 'ward' || r === 'lift' && z > 200) { if (r === 'lift' && G0.go.i === LAST && z < 219.3 && this.once('lift')) this.play(this.lift()); else if (r === 'ward') this.wardGo(x, z); } }
     if (!go && r !== 'flat' && G0.night === 4 && this.seat) { for (const f of this.seat) if (!f.dead) { f.hold = f.sit = 0; f.rn = 1; } this.seat = null; } if (!go && G0.night === 6 && this.wall.length && G0.nt > .2) { for (const f of this.wall) { f.hold = 0; f.rn = rnd(.5, 1.4); } this.wall = []; } if (!go && G0.night === 5 && r === 'tube' && !this.train) { this.rl = this.rl === undefined ? 11 : this.rl - raw; if (this.rl < 0) { this.rl = rnd(24, 32); this.play(this.rail(this.once('r1'))); } }
@@ -86,7 +86,7 @@ class Tale {
   flat(x, z) {
     const T = this.T; if (this.once('fin')) { this.G.say('楼里还亮着灯，可是没有人应声'); this.play(this.hall()); }
     if (x > 7.2 && z < 46 && this.once('ball')) this.play(this.ball()); const D = T.fd[0]; if (D.to > 0 && this.d(D.x, D.z) < 3.4) this.slam(D);
-    if (x > 13.5 && this.once('crack')) { const d = T.fd[2]; d.to = .80; d.v = 1.4; this.stand(d.x + .10, d.z + .02, .84, .98, Math.PI / 2); } const C = T.fd[2]; if (C.to > 0 && this.d(C.x, C.z) < 3.7) { this.slam(C, 1.2); this.free(); this.G.sfx.gone(this.pan(C.x, C.z)); this.did.shut = 1; }
+    if (x > 18.8 && this.once('crack')) { const d = T.fd[2]; d.to = .80; d.v = 1.4; this.stand(d.x + .10, d.z + .02, .84, .98, Math.PI / 2); } const C = T.fd[2]; if (C.to > 0 && this.d(C.x, C.z) < 3.7) { this.slam(C, 1.2); this.free(); this.G.sfx.gone(this.pan(C.x, C.z)); this.did.shut = 1; }
     if (x > 19 && z > 48.4 && this.did.shut && this.once('dark')) this.play(this.lights()); if (z > 52.6 && x > 19 && this.once('wall')) [[17.7, 58.42], [16.2, 58.46], [14.5, 58.40]].slice(0, this.G.phone ? 2 : 3).forEach(([a, b], i) => { const f = this.foe('jelly', a, b, ['', 'gaunt', ''][i], { hold: 1e9 }); if (i === 1) f.g.scale.multiplyScalar(.84); this.face(f, 0, 1); f.tl = i % 2 ? 1 : -1; this.wall.push(f); });
     if (z > 55.9 && x < 21.6 && this.once('turn')) this.play(this.turned());
   }
