@@ -24,27 +24,56 @@ class FX {
     this.bolts = [...Array(56)].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(28 * 2 * 3), 3)); const uv = []; const id = []; for (let i = 0; i < 28; i++) { uv.push(i / 27, 0, i / 27, 1); if (i < 27) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(id);
       const m = new THREE.Mesh(g, mat({ ...add, uniforms: { uC: { value: new THREE.Color() }, uK: { value: 0 }, uL: { value: 0 } }, vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fragmentShader: `/*KEEPCOLOR*/uniform vec3 uC;uniform float uK,uL;varying vec2 vU;void main(){float y=abs(vU.y*2.-1.);if(uL>.5){float f=(1.-uK)*(.45+.55*step(.35,fract(uK*7.3)));float a=(exp(-y*5.)*.9*(1.-y)+smoothstep(.2,.0,y)*2.6);gl_FragColor=vec4(mix(uC,vec3(1.),smoothstep(.22,.0,y)*mix(.7,.12,step(uC.b*1.6,uC.r)))*mix(1.,.55,step(uC.b*1.6,uC.r))*a*f*smoothstep(0.,.03,vU.x)*smoothstep(1.,.9,vU.x),1.);return;}float head=smoothstep(uK*9.+.02,uK*9.-.08,vU.x),tail=smoothstep(uK*2.4-1.35,uK*2.4-.75,vU.x);float fl=noise(vec2(vU.x*16.-uK*34.,vU.y*5.))*.5+noise(vec2(vU.x*42.-uK*70.,vU.y*9.))*.5;float w=.20*(1.-uK*.55);float core=smoothstep(w,w*.35,y),shell=smoothstep(w+.16,w,y),flame=smoothstep(.95,.15,y+(1.-fl)*.75),glow=exp(-y*3.4)*(1.-y);float a=head*tail*(1.-uK*.55);gl_FragColor=vec4((uC*glow*.30+uC*flame*.55+vec3(1.,.022,.010)*shell*1.25+vec3(1.,.26,.17)*core*1.2)*a*smoothstep(0.,.004,vU.x),1.);}` })); m.visible = false; m.frustumCulled = false; m.renderOrder = 9; m.layers.set(1); scene.add(m); return m; }); this.bi = 0; // 不进地面倒影，免得抢主光束
     // 赤霓光炮：每只手一道持续光束 + 命中耀斑 + 地面灼光
-    this.beamsR = {}; for (const k of ['L', 'R']) {
-      const n = 36, g = new THREE.BufferGeometry(), uv = [], id = []; for (let i = 0; i < n; i++) { uv.push(i / (n - 1), 0, i / (n - 1), 1); if (i < n - 1) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(id);
-      const u = { uI: { value: 0 }, uL: { value: 10 }, uP: { value: 0 }, uB: { value: 0 } }, mk = (g, vs, fs, o) => { const m = new THREE.Mesh(g, mat({ ...add, depthTest: o !== 11, uniforms: u, vertexShader: vs, fragmentShader: fs })); m.visible = false; m.frustumCulled = false; m.renderOrder = o; m.layers.set(1); scene.add(m); return m; };
+    /* 赤霓：指尖聚集的光团 orb、贯穿全街的巨炮 beam、尽头的灼点 hit、地面的熔痕 burn */
+    this.neon = {}; for (const k of ['L', 'R']) {
+      const n = 90, g = new THREE.BufferGeometry(), uv = [], id = []; g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(n * 2), 1)); for (let i = 0; i < n; i++) { uv.push(i / (n - 1), 0, i / (n - 1), 1); if (i < n - 1) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(id);
+      const u = { uI: { value: 0 }, uL: { value: 10 }, uB: { value: 0 }, uC: { value: 0 }, uS: { value: 0 } }, mk = (g, vs, fs, o) => { const m = new THREE.Mesh(g, mat({ ...add, depthTest: o < 9, uniforms: u, vertexShader: vs, fragmentShader: fs })); m.visible = false; m.frustumCulled = false; m.renderOrder = o; m.layers.set(1); scene.add(m); return m; };
       const V0 = `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`;
-      const beam = mk(g, V0, `/*KEEPCOLOR*/uniform float uI,uL,uP,uB;varying vec2 vU;void main(){
-        float y=vU.y*2.-1.,ay=abs(y),x=vU.x*uL,t=uTime;
-        float n1=noise(vec2(x*.9-t*34.,y*2.6)),n2=noise(vec2(x*2.6-t*70.,y*6.+4.));
-        float w=.15+.07*uP+.03*sin(t*70.)+uB*.14;
-        float core=smoothstep(w,w*.45,ay),shell=smoothstep(w+.15,w,ay);
-        float fl=smoothstep(1.,.12,ay*1.12+(1.-(n1*.62+n2*.38))*.72);
-        float hx=0.;for(int i=0;i<3;i++){float ph=x*(1.15+.2*uP)-t*30.+float(i)*2.094;float yy=sin(ph)*(.52+.1*uP),z=cos(ph);hx+=smoothstep(.085,.0,abs(y-yy))*(.35+.65*smoothstep(-.4,.8,z));}
-        float pulse=.5+.5*sin(x*1.4-t*46.);
-        vec3 c=vec3(1.,.012,.006)*(fl*1.25+exp(-ay*3.)*(1.-ay)*.42)+vec3(1.,.030,.012)*shell*(1.2+.5*pulse)+vec3(1.,.16,.10)*core*(5.2+1.4*pulse)+vec3(1.,.07,.03)*hx*3.4;
-        gl_FragColor=vec4(c*uI*smoothstep(0.,.01,vU.x)*(1.-smoothstep(.985,1.,vU.x))*(1.-.78*smoothstep(.25,1.,vU.x)),1.);}`, 9);
-      const flare = mk(new THREE.PlaneGeometry(2, 2), V0, `/*KEEPCOLOR*/uniform float uI,uP,uB;varying vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p),a=atan(p.y,p.x),t=uTime;
-        float ray=pow(noise(vec2(a*3.2+t*3.,t*9.)),3.)*1.6+pow(noise(vec2(a*9.-t*5.,t*13.+5.)),4.)*1.5;float spike=ray*smoothstep(1.,.05,r)*.8/(r*2.4+.3);
-        float streak=exp(-abs(p.y)*46.)*smoothstep(1.,.0,abs(p.x));float ring=exp(-abs(r-.32-.08*sin(t*40.))*26.)*.5;
-        vec3 c=vec3(1.,.02,.008)*(spike*1.1+exp(-r*4.6)*.55+ring)+vec3(1.,.20,.12)*streak*.8+vec3(1.,.22,.13)*exp(-r*17.)*1.1;gl_FragColor=vec4(c*uI*.40*smoothstep(1.,.45,r),1.);}`, 11);
-      const burn = mk(new THREE.PlaneGeometry(1, 1), `varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, `/*KEEPCOLOR*/uniform float uI,uP;varying vec2 vU;varying vec3 vW;void main(){float x=abs(vU.x*2.-1.);float n=fbm(vW.xz*1.7),cr=pow(1.-abs(noise(vW.xz*2.4)*2.-1.),9.);gl_FragColor=vec4((vec3(.75,.02,.008)*pow(1.-x,2.4)*(.25+.75*n)*(.8+.2*sin(uTime*60.))+vec3(1.,.09,.02)*cr*pow(1.-x,1.5)*1.1)*uI*smoothstep(0.,.12,vU.y),1.);}`, 2);
-      this.beamsR[k] = { u, beam, flare, burn, n, i: 0, hold: 0 };
+      const beam = mk(g, `attribute float aW;varying vec2 vU,vQ;void main(){vU=uv;vQ=vec2((uv.y*2.-1.)*aW,aW);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, `/*KEEPCOLOR*/uniform float uI,uL,uB;varying vec2 vU,vQ;void main(){
+        float y=vQ.x/max(vQ.y,1e-5),ay=abs(y),x=vU.x*uL,t=uTime,lx=log(x+.6);
+        // 沿光柱飞奔的等离子：用对数坐标，近处远处的纹理在画面上一样细
+        float n1=noise(vec2(lx*2.1-t*9.5,y*2.6)),n2=noise(vec2(lx*4.6-t*21.,y*6.5+4.)),n=n1*.6+n2*.4;
+        float e=ay+(n-.5)*.36,body=smoothstep(.66,.36,e),rim=smoothstep(.13,.0,abs(e-.57));
+        float w=.24+.10*uB+.014*sin(t*61.),core=smoothstep(w+.09,w*.5,ay+(n2-.5)*.12);
+        float st=pow(noise(vec2(lx*2.2-t*13.,y*15.+n1*1.5)),4.);
+        float hx=0.;for(int i=0;i<2;i++){float ph=lx*7.-t*24.+float(i)*3.1416,yy=sin(ph)*.70;hx+=smoothstep(.055,.0,abs(y-yy))*(.25+.75*smoothstep(-.3,.8,cos(ph)));}
+        float vein=smoothstep(.62,.28,n2+.25*n1); // 光柱里的暗纹，撑出体积感
+        vec3 c=vec3(1.,.008,.003)*(exp(-ay*5.)*(1.-ay)*.010+body*(.006+.085*vein*vein*vein))+vec3(1.,.030,.010)*(rim*rim*.10+st*body*1.9+hx*.55)+vec3(1.,.03,.012)*core*(1.25+.8*uB)+vec3(1.,.42,.32)*smoothstep(w*.42,w*.02,ay+(n1-.5)*.10)*(4.4+4.*uB)+vec3(1.,.03,.012)*exp(-ay*ay*18.)*.26;
+        gl_FragColor=vec4(c*uI*smoothstep(0.,.0016,vU.x),1.);}`, 9);
+      const hit = mk(new THREE.PlaneGeometry(2, 2), V0, `/*KEEPCOLOR*/uniform float uI,uB;varying vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p),a=atan(p.y,p.x),t=uTime;
+        float n=noise(vec2(a*2.5,t*11.))*.5+noise(vec2(a*7.,t*17.+5.))*.5,e=r+(n-.5)*.13;
+        float ray=pow(noise(vec2(a*4.+t*2.,t*8.)),3.)*1.7*smoothstep(1.,.12,r)/(r*3.+.35);float f=fract(t*2.6),rg=exp(-abs(r-.22-f*.7)*30.)*(1.-f);
+        vec3 c=vec3(1.,.012,.005)*(smoothstep(.46,.22,e)*.10+exp(-r*6.5)*.06+ray*.26+rg*.08)+vec3(1.,.40,.30)*smoothstep(.22,.05,e)*(5.+3.*uB);gl_FragColor=vec4(c*uI*smoothstep(1.,.5,r),1.);}`, 10);
+      const orb = mk(new THREE.PlaneGeometry(2, 2), V0, `/*KEEPCOLOR*/uniform float uC,uB,uI;varying vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p)+1e-4,a=atan(p.y,p.x),t=uTime,l=log(r);
+        // 光丝一边旋转一边往里收
+        float s1=noise(vec2(a*1.9+l*2.6+t*3.2,l*3.+t*6.5)),s2=noise(vec2(a*5.1-l*3.4-t*4.,l*7.+t*11.+3.)),arm=pow(s1,3.)*1.9+pow(s2,5.)*2.2;
+        float R=.07+.13*uC,ed=(noise(vec2(a*3.,t*9.))-.5)*.05*(.4+uC),core=smoothstep(R,R*.35,r+ed),sh=exp(-abs(r-R*1.5)*26.);
+        float f=fract(-t*1.5),rg=exp(-abs(r-(.16+.8*f))*34.)*smoothstep(0.,.3,f)*(1.-f)*uC;
+        vec3 c=vec3(1.,.014,.006)*(arm*arm*smoothstep(1.,.1,r)*(.05+.17*uC)+exp(-r*8.)*(.08+.22*uC)+rg*.05)+vec3(1.,.05,.02)*sh*(.35+.6*uC)+vec3(1.,.34,.25)*core*(3.+4.*uC+3.*uI);
+        gl_FragColor=vec4(c*smoothstep(0.,.10,uC+uI)*smoothstep(1.,.5,r),1.);}`, 11);
+      const burn = mk(new THREE.PlaneGeometry(1, 1), `varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, `/*KEEPCOLOR*/uniform float uS,uI;varying vec2 vU;varying vec3 vW;void main(){float x=abs(vU.x*2.-1.);float n=fbm(vW.xz*1.3),cr=pow(1.-abs(noise(vW.xz*1.9)*2.-1.),8.),k=smoothstep(1.,.2,x+(n-.5)*.7);
+        gl_FragColor=vec4((vec3(1.,.018,.006)*k*k*(.01+.12*n*n)*(.2+.5*uI)+vec3(1.,.09,.02)*cr*k*(.7+.3*uI))*uS*smoothstep(0.,.05,vU.y)*smoothstep(1.,.55,vU.y),1.);}`, 2);
+      const coil = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), mat({ ...add, depthTest: false, uniforms: u, vertexShader: `varying vec2 vU;varying float vA;void main(){vU=uv*2.-1.;vA=instanceColor.r;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`, fragmentShader: `/*KEEPCOLOR*/uniform float uI,uB;varying vec2 vU;varying float vA;void main(){float r=length(vU),a=atan(vU.y,vU.x);float g=exp(-abs(r-.86)*34.)*(.35+.65*noise(vec2(a*2.2+uTime*5.,vA*7.)))+exp(-abs(r-.86)*12.)*.012;gl_FragColor=vec4(vec3(1.,.05,.018)*g*vA*uI*(.34+.9*uB),1.);}` }), 9); coil.setColorAt(0, new THREE.Color()); coil.frustumCulled = false; coil.visible = false; coil.renderOrder = 10; coil.layers.set(1); scene.add(coil);
+      this.neon[k] = { u, beam, hit, orb, burn, coil, n, Q: [...Array(n)].map(() => V3()), W: new Float32Array(n), i: 0, c: 0, s: 0 };
     }
+  }
+  static wide(D) { return D * (.150 + .40 * Math.exp(-Math.max(0, D - .9) / 2.4)) * smooth(.42, .95, D); } // 光柱半宽（含光晕），单位米
+  /* 指尖聚能：c 是蓄力进度 0–1。快满时光团猛地一缩，再炸开 */
+  gather(k, c, tip, raw) {
+    const B = this.neon[k]; B.c = c > B.c ? c : Math.max(c, B.c - raw * 5); const v = Math.max(B.c, B.i); B.orb.visible = v > .004; B.u.uC.value = B.c; if (!B.orb.visible) return;
+    const D = tip.distanceTo(this.cam); B.orb.position.copy(tip); B.orb.lookAt(this.cam); B.orb.rotateZ(G.uTime.value * 1.7); B.orb.scale.setScalar(D * Math.max((.13 + .30 * Math.pow(B.c, 1.4)) * (1 - .62 * smooth(.93, 1, B.c)), B.i * (.30 + .04 * Math.sin(G.uTime.value * 71))) * (.94 + .06 * Math.sin(G.uTime.value * 47)));
+  }
+  /* 巨炮：每帧跟着手指走。i 是强度包络，p 是刚放出那一下的膨胀 */
+  mega(k, i, p, a, b, raw) {
+    const B = this.neon[k], u = B.u; B.i = i; B.s = i > .3 ? Math.min(1, B.s + raw * 6) : Math.max(0, B.s - raw * .75); B.beam.visible = B.hit.visible = B.coil.visible = i > .004; B.burn.visible = B.s > .004; u.uI.value = i; u.uB.value = p; u.uS.value = B.s * B.s * (B.low || 0);
+    if (!B.beam.visible) return; const P = B.beam.geometry.attributes.position, U = B.beam.geometry.attributes.uv, AW = B.beam.geometry.attributes.aW, d = b.clone().sub(a), L = d.length(), t = G.uTime.value, w = V3(), v = V3(), q0 = V3(); u.uL.value = L;
+    for (let j = 0; j < B.n; j++) { // 出膛处最粗，往街道深处收窄，像一根真的伸向远方的光柱
+      const s = (Math.exp(5.4 * j / (B.n - 1)) - 1) / (Math.exp(5.4) - 1), q = B.Q[j].copy(a).addScaledVector(d, s), D = q.distanceTo(this.cam), W = B.W[j] = FX.wide(D) * (.10 + .90 * i) * (1 + .45 * p + .035 * Math.sin(t * 53 - D));
+      w.crossVectors(d, v.copy(q).sub(this.cam)).normalize().multiplyScalar(W); P.setXYZ(j * 2, q.x - w.x, q.y - w.y, q.z - w.z); P.setXYZ(j * 2 + 1, q.x + w.x, q.y + w.y, q.z + w.z); U.setX(j * 2, s); U.setX(j * 2 + 1, s); AW.setX(j * 2, W); AW.setX(j * 2 + 1, W);
+    } P.needsUpdate = U.needsUpdate = AW.needsUpdate = true;
+    B.hit.position.copy(b); B.hit.lookAt(this.cam); B.hit.rotateZ(t * 2); B.hit.scale.setScalar(B.W[B.n - 1] * (2.3 + .9 * p + .12 * Math.sin(t * 57)));
+    const M = this.mx, X = this.cX || (this.cX = V3(1, 1, 1)), E = this.cE || (this.cE = new THREE.Color()), F = this.cF || (this.cF = V3(0, 0, 1)), dn = d.clone().divideScalar(L), Z = this.qt.setFromUnitVectors(F, dn); for (let j = 0; j < 9; j++) { const f = (j / 9 + t * 1.15) % 1, s = .35 + 46 * f * f * f; q0.copy(a).addScaledVector(dn, s); const D = q0.distanceTo(this.cam); M.compose(q0, Z, X.setScalar(FX.wide(D) * .86 * (.2 + .8 * i))); B.coil.setMatrixAt(j, M); B.coil.setColorAt(j, E.setScalar(smooth(0, .12, f) * (1 - smooth(.7, 1, f)))); } B.coil.instanceMatrix.needsUpdate = B.coil.instanceColor.needsUpdate = true;
+    B.low = 1 - smooth(1.5, 6, a.y + d.y / L * 16); const gl = Math.hypot(d.x, d.z) * .8; B.burn.position.set(a.x + d.x * .4, .035, a.z + d.z * .4); B.burn.rotation.set(-Math.PI / 2, 0, Math.atan2(-d.x, -d.z)); B.burn.scale.set(4.2, gl, 1);
   }
   shards(p, pal, n, sp, vio, spread = .4) {
     const c = new THREE.Color(), o = this;
@@ -58,15 +87,6 @@ class FX {
     const m = this.bolts[this.bi = (this.bi + 1) % this.bolts.length], P = m.geometry.attributes.position, d = b.clone().sub(a), L = d.length(), side = V3().crossVectors(d, V3(0, 1, 0)).normalize(), up = V3().crossVectors(side, d).normalize(), s1 = rnd(-1, 1) * .028 * L, s2 = rnd(-1, 1) * .02 * L, k1 = rnd(.3, .45), k2 = k1 + .13, prev = a.clone();
     for (let i = 0; i < 28; i++) { const t = i / 27, zz = t < k1 ? t / k1 : t < k2 ? 1 - 2 * (t - k1) / (k2 - k1) : -1 + (t - k2) / (1 - k2), e = Math.sin(t * Math.PI); const p = a.clone().addScaledVector(d, t).addScaledVector(side, zz * s1 * e).addScaledVector(up, zz * s2 * e), vw = p.clone().sub(this.cam), w = V3().crossVectors(d, vw).normalize().multiplyScalar(p.distanceTo(this.cam) * lerp(.048, .125, Math.pow(t, .35))); P.setXYZ(i * 2, p.x - w.x, p.y - w.y, p.z - w.z); P.setXYZ(i * 2 + 1, p.x + w.x, p.y + w.y, p.z + w.z); }
     P.needsUpdate = true; m.material.uniforms.uL.value = 0; m.material.uniforms.uC.value.set(col); m.userData = { k: 0, s: 2.7 }; m.visible = true;
-  }
-  /* 光炮每帧跟着手指走；on=false 时快速熄灭 */
-  cannon(k, on, a, b, hold, raw) {
-    const B = this.beamsR[k]; if (on && B.i < .05) B.u.uB.value = 1; B.i = on ? Math.min(1, B.i + raw * 40) : Math.max(0, B.i - raw * 9); B.u.uB.value = Math.max(0, B.u.uB.value - raw * 5); if (on) { B.a = a; B.b = b; B.hold = hold; }
-    const vis = B.i > .01 && B.a; B.beam.visible = B.flare.visible = B.burn.visible = !!vis; if (!vis) return; a = B.a; b = B.b; const P = B.beam.geometry.attributes.position, d = b.clone().sub(a), L = d.length(), t = G.uTime.value, pw = (.62 + .55 * B.hold + .5 * B.u.uB.value) * (.35 + .65 * B.i), q = V3();
-    B.u.uI.value = B.i * (.86 + .14 * Math.sin(t * 83)); B.u.uL.value = L; B.u.uP.value = B.hold;
-    for (let i = 0; i < B.n; i++) { const s = Math.pow(i / (B.n - 1), 2.2); q.copy(a).addScaledVector(d, s); const D = q.distanceTo(this.cam), w = V3().crossVectors(d, q.clone().sub(this.cam)).normalize().multiplyScalar(D * lerp(.055, .165, Math.pow(s, .3)) * pw); P.setXYZ(i * 2, q.x - w.x, q.y - w.y, q.z - w.z); P.setXYZ(i * 2 + 1, q.x + w.x, q.y + w.y, q.z + w.z); const uv = B.beam.geometry.attributes.uv; uv.setX(i * 2, s); uv.setX(i * 2 + 1, s); } P.needsUpdate = B.beam.geometry.attributes.uv.needsUpdate = true;
-    B.flare.position.copy(b).lerp(this.cam, .06); B.flare.lookAt(this.cam); B.flare.rotateZ(Math.sin(t * 31) * .2); B.flare.scale.setScalar(Math.min(6.5, b.distanceTo(this.cam) * .22 + .8) * (.7 + .5 * B.hold + .7 * B.u.uB.value) * (.9 + .1 * Math.sin(t * 57)));
-    const gl = Math.hypot(d.x, d.z); B.burn.position.set((a.x + b.x) / 2, .035, (a.z + b.z) / 2); B.burn.rotation.set(-Math.PI / 2, 0, Math.atan2(-d.x, -d.z)); B.burn.scale.set(3.6 + 3 * B.hold, gl, 1);
   }
   arc(a, b, col, w = .05, jag = .12, sp = 4.5) { // 电弧：中点位移
     const m = this.bolts[this.bi = (this.bi + 1) % this.bolts.length], P = m.geometry.attributes.position, d = b.clone().sub(a), L = d.length(); if (L < .01) return; const u = V3().crossVectors(d, V3(.3, 1, .2)).normalize(), v = V3().crossVectors(u, d).normalize(), X = Array(28).fill(0), Y = Array(28).fill(0), go = (i, j, k) => { if (j - i < 2) return; const c = (i + j) >> 1; X[c] = (X[i] + X[j]) / 2 + rnd(-k, k); Y[c] = (Y[i] + Y[j]) / 2 + rnd(-k, k); go(i, c, k * .56); go(c, j, k * .56); }; go(0, 27, L * jag);
