@@ -28,7 +28,7 @@ void main(){
   // 手电
   {vec3 l;float k=torchK(vW,l);if(k>.001){float nd=dot(n,l),w=mix(max(nd,0.),max((nd+.32)/1.32,0.),skin);vec3 C=TORCH*k;c+=a*C*w;c+=a*C*skin*vec3(.55,.06,.03)*smoothstep(.0,.35,w)*smoothstep(.55,.12,w)*.8;c+=C*pow(max(dot(n,normalize(l+v)),0.),gl)*sp*.16;c+=eye*vec3(.55,.72,.62)*k*pow(nv,3.)*.55;}} // 眼底反光
   c+=eye*vec3(.10,.12,.10)*pow(nv,2.)*.6;c+=a*flash(vW,n)*1.4+fr*flash(vW,n)*.3;
-  {float kd=domIn(vW)*uKeep;c=mix(c,a*(vec3(.16)+vec3(.55)*max(dot(n,normalize(vec3(-.3,.6,.7))),0.))+vec3(.80)*pow(1.-nv,2.4)*.55,kd*.85);}c=mix(c,vec3(.40,.10,1.)*(.10+fr*1.6),uVio);c+=uHit*(vec3(.55,.030,.012)*(.25+fr*1.4)+a*vec3(1.2,.12,.05));gl_FragColor=vec4(world(c,vW,uKeep),1.);}`;
+  {float kd=domIn(vW)*uKeep;c=mix(c,a*(vec3(.16)+vec3(.55)*max(dot(n,normalize(vec3(-.3,.6,.7))),0.))*.75+vec3(1.25)*pow(1.-nv,2.2)*(.35+.65*up)+vec3(1.1)*pow(max(dot(n,normalize(vec3(0.,.45,-.9))),0.),1.5)*.5,kd*.9);}c=mix(c,vec3(.40,.10,1.)*(.10+fr*1.6),uVio);c+=uHit*(vec3(.55,.030,.012)*(.25+fr*1.4)+a*vec3(1.2,.12,.05));gl_FragColor=vec4(world(c,vW,uKeep),1.);}`;
 
 class Corpse {
   constructor(foe, name, scale = 1) {

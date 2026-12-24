@@ -22,10 +22,10 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}
 const vec3 VOID=vec3(.0016,.0015,.0017);   // 归墟的底色：近乎纯黑的漆面
 float sinkK(vec3 w){float k=uDomR>.01?smoothstep(0.,24.,uDomR-length(w.xz)-2.):0.;return uGloom>.01?max(k,smoothstep(.20,.92,uGloom)*smoothstep(-20.,-30.,w.z)*smoothstep(46.,34.,abs(w.x))):k;}   // 城市折进地面
-float drops(vec3 d,float s,float cut){ // 每颗星都是一滴悬停的雨：上尖下圆，微微闪动
+float stars(vec3 d,float s,float cut){ // 圆的星点，最亮的几颗带十字星芒
   vec2 q=vec2(atan(d.x,-d.z)*s,asin(clamp(d.y,-1.,1.))*s);vec2 i=floor(q),f=fract(q)-.5;float r=h21(i+s);if(r<cut)return 0.;
-  vec2 o=(h22(i+3.)-.5)*.6;f-=o;float sz=.05+.13*pow(h21(i+9.),5.);f/=sz;f.x*=1.+max(f.y,0.)*1.1;f.y*=.62;
-  float l=length(f);return (smoothstep(1.,.2,l)+.22*exp(-l*.9))*(.55+.45*sin(uTime*(1.+2.*r)+r*90.))*(.4+h21(i+21.));}
+  f-=(h22(i+3.)-.5)*.6;float m=h21(i+9.),sz=.045+.055*pow(m,5.);f/=sz;float l=length(f);
+  return (smoothstep(1.,.1,l)+.20*exp(-l*1.1)+step(.93,m)*max(0.,1.-l*.22)*exp(-min(abs(f.x),abs(f.y))*5.)*.8)*(.6+.4*sin(uTime*(1.+2.*r)+r*90.))*(.25+h21(i+21.));}
 const vec3 HOLE=vec3(0.,.2933,-.9560);   // 雨眼的方向
 vec3 cosmos(vec3 d){
   // 雨眼周围的星光被拽弯
@@ -36,7 +36,7 @@ vec3 cosmos(vec3 d){
   float wash=pow(max(fbm(u*.9+n*2.6)-.36,0.)*2.,2.);                    // 黑底上极淡的水墨晕染
   c+=band*(vec3(.022)*wash);
   float dk=smoothstep(.45,.75,fbm(u*2.3+4.));c*=1.-.55*dk*band;
-  c+=vec3(.80,.83,.88)*drops(d,26.,.86)*.8+vec3(1.,.74,.42)*drops(d,43.,.88-.2*band)*.7+vec3(.80,.72,.60)*drops(d,78.,.86-.3*band)*.4;
+  c+=vec3(.80,.83,.88)*stars(d,26.,.86)*.8+vec3(1.,.74,.42)*stars(d,43.,.88-.2*band)*.7+vec3(.80,.72,.60)*stars(d,78.,.86-.3*band)*.4;
   return c;}
 vec3 haze(vec3 dir){ // 雨夜的城市天光：上方墨绿，地平线泛暖
   float h=clamp(dir.y,0.,1.);
@@ -50,11 +50,11 @@ vec3 torch(vec3 wp,vec3 n){vec3 l;float k=torchK(wp,l);return TORCH*k*max(dot(n,
 float domIn(vec3 wp){return uDomR>.01?smoothstep(uDomR+.2,uDomR-1.8,length(wp.xz)):0.;}
 vec3 flash(vec3 wp,vec3 n){vec3 d=uFlashP-wp;float q=dot(d,d);return uFlashC*max(dot(n,d)/sqrt(q+.01)*.7+.3,0.)/(1.+q*.09);}
 #if defined(CUT)&&defined(FRAG)
-uniform vec4 uCut;uniform float uDis,uHot;uniform vec3 uEdge; // 被斩开的一半：刀口另一侧不画，之后化成灰
+uniform vec4 uCut,uCut2;uniform float uDis,uHot;uniform vec3 uEdge; // 被斩开的一半：刀口另一侧不画，之后化成灰
 #endif
 vec3 world(vec3 c,vec3 wp,float keep){
 #if defined(CUT)&&defined(FRAG)
-  float cutD=dot(wp,uCut.xyz)-uCut.w;if(cutD>0.)discard;float ash=noise(wp.xy*5.+wp.z*3.)*.7+noise(wp.xy*17.)*.3;if(ash<uDis*1.05)discard;
+  float cutD=dot(wp,uCut.xyz)-uCut.w,cutE=dot(uCut2,uCut2)>0.?dot(wp,uCut2.xyz)-uCut2.w:-9.;if(max(cutD,cutE)>0.)discard;cutD=max(cutD,cutE);float ash=noise(wp.xy*5.+wp.z*3.)*.7+noise(wp.xy*17.)*.3;if(ash<uDis*1.05)discard;
   if(!gl_FrontFacing)c=mix(c,vec3(.020,.030,.034),.8);c+=uEdge*(exp(cutD*30.)*2.6*uHot+smoothstep(.12,.0,ash-uDis*1.05)*step(.01,uDis)*.9);
 #endif
   vec3 v=wp-cameraPosition;float d=length(v);
@@ -64,7 +64,7 @@ vec3 world(vec3 c,vec3 wp,float keep){
     c=mix(c,mix(c*vec3(.30,.42,.50),VOID,1.-exp(-d*.03)),k*(1.-keep));
   }
   if(uGloom>0.){float gl=uGloom*(1.-.78*keep),lu=dot(c,vec3(.3,.5,.2));c=mix(c,mix(mix(c,vec3(lu),.6)*vec3(.30,.37,.40),vec3(.0040,.0058,.0066),1.-exp(-pow(d*.034,1.7))),gl);c=min(c,vec3(mix(24.,.07,gl)));}
-  if(uDomR>.01)c+=mix(vec3(1.1),vec3(.55),fbm(wp.xz*.7+wp.y))*exp(-abs(length(wp.xz)-uDomR)*.8)*(1.1-keep);
+  if(uDomR>.01)c+=mix(vec3(1.1),vec3(.55),fbm(wp.xz*.7+wp.y))*exp(-abs(length(wp.xz)-uDomR)*.8)*(1.1-keep)*smoothstep(1.,9.,uDomR);
   return c;
 }`;
 
@@ -96,7 +96,7 @@ const merge = list => THREE.mergeGeometries(list);
 
 const SOLID_V = /* glsl */`
 attribute vec4 aC; varying vec4 vC; varying vec3 vN,vW,vP;
-uniform float uFold,uWob,uWp;void main(){vC=aC;vP=position;vec3 q=position;if(uWob>0.){float k=clamp(-q.y,0.,3.);q.x+=sin(uTime*7.+k*5.+uWp)*k*uWob;q.z+=cos(uTime*5.3+k*4.+uWp)*k*uWob*.8;}vec4 w=modelMatrix*vec4(q,1.);if(uFold>.5)w.y*=1.-.998*sinkK(w.xyz);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+uniform float uFold,uWob,uWp;void main(){vC=aC;vP=position;vec3 q=position;if(uWob>0.){float k=clamp(-q.y,0.,3.);q.x+=sin(uTime*7.+k*5.+uWp)*k*uWob;q.z+=cos(uTime*5.3+k*4.+uWp)*k*uWob*.8;}vec4 w=modelMatrix*vec4(q,1.);if(uFold>.5){float sk=sinkK(w.xyz);w.y=w.y*(1.-.998*sk)-.6*sk*sk;}vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const SOLID_F = /* glsl */`
 varying vec4 vC; varying vec3 vN,vW,vP; uniform float uHit,uVio,uKeep,uGloss;
 vec2 plane(vec3 p,vec3 n){n=abs(n);return n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;}

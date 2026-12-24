@@ -16,40 +16,16 @@ class City {
     });
     const s = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; this.scene.add(s);
   }
-  /* 归墟的天空：失物星座、流动的雨河、一列划过的末班车 */
+  /* 归墟里的街：路面被整条掀起来卷进黑洞，楼连根拔起，末班车也开了进去。黑洞、星图和银河在 domain.js */
   voidSky() {
-    this.vA = { value: 0 }; const R = 150, on = (az, el) => V3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(R);
-    const fig = { // 失物的轮廓，单位坐标
-      umbrella: [[-1, 0, -.86, .5], [-.86, .5, -.45, .9], [-.45, .9, 0, 1.03], [0, 1.03, .45, .9], [.45, .9, .86, .5], [.86, .5, 1, 0], [-1, 0, -.5, .16], [-.5, .16, 0, 0], [0, 0, .5, .16], [.5, .16, 1, 0], [0, 1.03, -.5, .16], [0, 1.03, .5, .16], [0, 1.03, 0, -.95], [0, -.95, .13, -1.15], [.13, -1.15, .32, -1.1], [.32, -1.1, .36, -.9]],
-      key: [[-.9, 0, -.7, .34], [-.7, .34, -.35, .34], [-.35, .34, -.15, 0], [-.15, 0, -.35, -.34], [-.35, -.34, -.7, -.34], [-.7, -.34, -.9, 0], [-.15, 0, .95, 0], [.95, 0, .95, -.3], [.62, 0, .62, -.36], [.34, 0, .34, -.24]],
-      shoe: [[-1, .55, -.9, -.3], [-.9, -.3, .95, -.3], [.95, -.3, .8, .06], [.8, .06, .25, .2], [.25, .2, -.2, .62], [-.2, .62, -1, .55], [.25, .2, .02, -.02], [-.02, .42, -.24, .2], [-1, .55, -.6, .1]],
-      glass: [[-1, .2, -.72, .42], [-.72, .42, -.3, .35], [-.3, .35, -.16, .02], [-.16, .02, -.4, -.3], [-.4, -.3, -.8, -.26], [-.8, -.26, -1, .2], [-.16, .02, .16, .02], [1, .2, .72, .42], [.72, .42, .3, .35], [.3, .35, .16, .02], [.16, .02, .4, -.3], [.4, -.3, .8, -.26], [.8, -.26, 1, .2]]
-    }, pos = [], aT = [], sp = [], ss = [];
-    [['umbrella', .66, .50, .12, .25], ['key', -.74, .30, .11, .35], ['shoe', .80, .22, .09, -.12], ['glass', -.62, .56, .09, .2], ['key', 1.12, .7, .12, -.5], ['shoe', -1.15, .62, .12, .2]].forEach(([n, a, e, s, rot], f) => { const L = fig[n], P = (x, y) => on(a + (x * Math.cos(rot) - y * Math.sin(rot)) * s / Math.cos(e) * .9, e + (x * Math.sin(rot) + y * Math.cos(rot)) * s); L.forEach((l, i) => { const A = P(l[0], l[1]), B = P(l[2], l[3]), t0 = f * .12 + i / L.length * .8; for (const [p, t] of [[A, t0], [B, t0 + .1]]) { pos.push(...p); aT.push(t); } sp.push(...A); ss.push(t0, 1 + Math.random()); }); });
+    this.vA = { value: 0 }; this.vC = { value: 0 }; this.vE = { value: 0 };
     const base = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: this.vA } }, geo = (p, k, a, n) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); return g; }, G0 = this.vg = new THREE.Group(); this.scene.add(G0);
     const add = o => { o.frustumCulled = false; o.renderOrder = -5; G0.add(o); return o; };
-    add(new THREE.LineSegments(geo(pos, 'aT', aT, 1), mat({ ...base, vertexShader: `attribute float aT;varying float vT;void main(){vT=aT;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fragmentShader: `uniform float uA;varying float vT;void main(){float k=smoothstep(vT,vT+.12,uA*1.9);gl_FragColor=vec4(vec3(.72,.50,.25)*(.40+1.5*exp(-abs(uA*1.9-vT)*9.))*k*min(uA*3.,1.),1.);}` })));
-    add(new THREE.Points(geo(sp, 'aS', ss, 2), mat({ ...base, vertexShader: `attribute vec2 aS;varying float vK;uniform float uA;void main(){vK=smoothstep(aS.x,aS.x+.08,uA*1.9)*(.75+.25*sin(uTime*2.+aS.x*50.));vec4 p=projectionMatrix*viewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=(9.+7.*aS.y)*vK+.01;}`, fragmentShader: `varying float vK;void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q);float x=max(0.,1.-abs(q.x*q.y)*60.-d)*.8;gl_FragColor=vec4(vec3(1.,.90,.70)*(smoothstep(.45,.0,d)*1.8+x)*vK,1.);}` })));
-    // 雨河：几千滴水沿着空中的曲线游动，绕过每一只怪物
-    const N = 3600, rs = new Float32Array(N * 4), rp = new Float32Array(N * 3); for (let i = 0; i < N; i++) rs.set([Math.random(), rnd(-1, 1), rnd(-1, 1), Math.random()], i * 4); const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('aS', new THREE.BufferAttribute(rs, 4));
-    this.river = add(new THREE.Points(rg, mat({ ...base, vertexShader: `attribute vec4 aS;varying vec3 vC;uniform float uA;
-      vec3 path(float s,float b){float a=s*6.2832;return b<.5?vec3(sin(a)*(24.+5.*sin(a*2.)),7.+4.5*sin(a*2.+1.),-26.+cos(a)*20.):vec3(sin(a+2.)*15.,3.2+2.4*cos(a*3.),-19.+cos(a+2.)*12.);}
-      void main(){float b=step(.62,aS.w);float s=fract(aS.x+uTime*(b<.5?.035:-.055));vec3 p=path(s,b);float w=(b<.5?2.6:1.1)*(.35+.65*pow(abs(aS.y),2.));float tw=uTime*1.3+aS.x*60.;p+=vec3(cos(tw)*aS.y*w,sin(tw)*aS.z*w*.7,sin(tw*.7)*aS.y*w);
-      float grow=smoothstep(aS.x*.6,aS.x*.6+.3,uA);vC=mix(vec3(.80,.46,.17),vec3(.72,.74,.78),smoothstep(.70,.95,h11(aS.w*91.)))*.6*grow*(.55+.45*sin(tw*2.));vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp((26.+50.*pow(aS.w,8.))/max(-m.z,1.),1.1,7.)*grow+.01;}`, fragmentShader: `varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*(pow(max(0.,1.-d),2.)*1.5),1.);}` })));
     // 归墟：路口被整个掀起来，斑马线拧成漩涡卷进一个纯黑的圆洞
     const HC = this.hole = V3(0, 32.7, -103), C = 'vec3(0.,32.7,-103.)';
-    const hole = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat({ transparent: true, depthWrite: false, uniforms: { uA: this.vA, uE: (this.vE = { value: 0 }) }, vertexShader: `varying vec2 vU;uniform float uA,uE;void main(){vU=uv*2.-1.;float g=smoothstep(.02,.55,uA);gl_Position=projectionMatrix*viewMatrix*vec4(${C}+vec3(position.xy*96.*g*(1.+.10*uE),-6.),1.);}`, fragmentShader: `uniform float uA,uE;varying vec2 vU;void main(){
-      vec2 p=vU;float r=length(p),a=atan(p.y,p.x),t=uTime*(1.+uE*1.6),lr=log(r+.004);
-      // 远景：被碾碎的白漆，沿漩涡拖成细线，越靠近洞口越快越暗
-      float s=a+lr*2.6+t*.9;vec2 c=vec2(sin(s),cos(s));
-      float fine=pow(noise(vec2(c.x*70.+c.y*61.,lr*5.+t*1.6)),4.)*2.2,wide=smoothstep(.52,.80,noise(vec2(c.x*9.+c.y*7.,lr*3.+t*.9)));
-      float lit=.55+.45*dot(vec2(cos(a),sin(a)),normalize(vec2(-.5,.85)));                  // 光从左上来，漏斗壁一侧亮一侧暗
-      float I=(fine*.55+wide*.16)*lit*smoothstep(1.,.45,r)*smoothstep(.17,.42,r)*.55;
-      float dark=smoothstep(.72,.16,r);float core=smoothstep(.166,.158,r);
-      float al=clamp(max(core,dark*.96)+I,0.,1.)*smoothstep(1.,.8,r);gl_FragColor=vec4(vec3(I)/max(al,.03)*(1.-core),al*smoothstep(0.,.1,uA));}` })); hole.frustumCulled = false; hole.renderOrder = -9; G0.add(hole);
     // 五条斑马线路带：从地面剥离 → 翘起 → 绕洞盘旋 → 坠入
     const roads = [], bez = (a, b, c, d, u) => { const v = 1 - u; return a.clone().multiplyScalar(v * v * v).addScaledVector(b, 3 * v * v * u).addScaledVector(c, 3 * v * u * u).addScaledVector(d, u * u * u); };
-    [[V3(0, .05, -13), V3(0, .05, -52), 8.4, -1.9, 1.35, 0], [V3(-46, .05, -24), V3(-40, 2, -74), 9, 3.5, 1.2, 1], [V3(46, .05, -24), V3(44, 2, -78), 9, .15, 1.2, 2], [V3(-60, 70, -70), V3(-52, 60, -96), 9, 2.3, 1.25, 3], [V3(62, 66, -72), V3(54, 58, -96), 9, .9, 1.25, 4]].forEach(([S, B, W0, a0, turns, id]) => {
+    [[V3(0, .05, -13), V3(0, .05, -52), 8.4, -1.9, 1.35, 0], [V3(-46, .05, -24), V3(-40, 2, -74), 9, 3.5, 1.2, 1], [V3(46, .05, -24), V3(44, 2, -78), 9, .15, 1.2, 2]].forEach(([S, B, W0, a0, turns, id]) => {
       const N = 220, pos = [], dat = [], idx = [], pts = [], wd = [];
       const spin = u => { const R = lerp(76, 15, Math.pow(u, .74)), a = a0 - u * turns * 6.283; return V3(HC.x + Math.cos(a) * R, HC.y + Math.sin(a) * R * .8, HC.z + 10 * (1 - u) - 8 * u); }, E = spin(.16), T = spin(.17).sub(spin(.15)).normalize();
       for (let i = 0; i <= N; i++) { const u = i / N, k = .36; pts.push(u < k ? bez(S, B, E.clone().addScaledVector(T, -34), E, u / k) : spin(.16 + (u - k) / (1 - k) * .84)); const q = u < k ? 0 : (u - k) / (1 - k); wd.push(W0 * (u < k ? lerp(id ? 1 : .75, 1.25, u / k) : lerp(1.25, .16, Math.pow(q, .8)))); }
@@ -62,33 +38,24 @@ class City {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dat, 4)); g.setIndex(idx); roads.push(g);
     });
-    const road = new THREE.Mesh(merge(roads), mat({ side: THREE.DoubleSide, uniforms: { uA: this.vA, uE: this.vE }, vertexShader: `attribute vec4 aD;varying vec4 vD;varying vec3 vW;uniform float uE;void main(){vD=aD;vec3 p=position;float w=smoothstep(.12,.4,aD.z)*(1.-smoothstep(.8,1.,aD.z));p+=vec3(sin(uTime*.9+aD.z*17.),cos(uTime*.8+aD.z*21.),0.)*w*(.9+uE*1.4);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `uniform float uA,uE;varying vec4 vD;varying vec3 vW;void main(){
+    const road = new THREE.Mesh(merge(roads), mat({ side: THREE.DoubleSide, uniforms: { uA: this.vA, uE: this.vE, uC: this.vC }, vertexShader: `attribute vec4 aD;varying vec4 vD;varying vec3 vW;uniform float uE,uC;void main(){vD=aD;vec3 p=position;float w=smoothstep(.12,.4,aD.z)*(1.-smoothstep(.8,1.,aD.z));p+=vec3(sin(uTime*.9+aD.z*17.),cos(uTime*.8+aD.z*21.),0.)*w*(.9+uE*1.4);p=mix(p,${C},uC*uC);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: `uniform float uA,uE,uC;varying vec4 vD;varying vec3 vW;void main(){
       float u=vD.z,grow=uA*1.7;if(u>grow)discard;float x=vD.y,ax=abs(x),y=vD.x*1.5-uTime*(.55+uE*1.1);
       float rag=noise(vec2(vD.x*7.,x>0.?3.:9.))*.10+noise(vec2(vD.x*23.,x>0.?5.:1.))*.05;if(ax>.99-rag)discard;                         // 撕裂的沥青边
       float d=length(vW-cameraPosition),fw=fwidth(y)+1e-4,f=fract(y);
       float bar=smoothstep(.25-fw,.25+fw,abs(f-.5));bar=mix(bar,.5,smoothstep(.35,1.1,fw));bar*=smoothstep(.86,.84,ax);
       float wear=smoothstep(.16,.36,fbm(vec2(vD.x*9.,x*5.)+floor(y)*1.7));bar*=mix(1.,wear,.55);
       float gr=noise(vec2(vD.x*60.,x*30.)),edge=smoothstep(.90-rag,.97-rag,ax);
-      float shade=.22+.95*vD.w*vD.w;float fall=(1.-smoothstep(.74,.97,u))*mix(1.,.42,smoothstep(.30,.80,u));fall*=.62+.38*smoothstep(1.,.2,ax);                          // 越过洞沿就没入黑暗
-      vec3 c=mix(vec3(.020)+.018*gr,vec3(.60)*(.90+.10*gr),bar)*shade;c+=edge*vec3(.10)*(.4+.6*gr);
-      c*=fall;c=mix(c,vec3(.0018),smoothstep(60.,150.,d)*.30);c+=vec3(.30)*smoothstep(.02,.0,grow-u)*step(uA,.79);
-      float near=smoothstep(.0,.03,u);if(u<.03&&bar<.5)discard;gl_FragColor=vec4(c*near,1.);}` })); road.frustumCulled = false; road.renderOrder = -4; G0.add(road);
+      float hd=length(vW-${C}),hot=smoothstep(.52,.82,u);float er=noise(vec2(vD.x*4.,x*7.))*.65+noise(vec2(vD.x*17.,x*23.))*.35;if(er<hot*1.12-.06)discard;                  // 靠近洞口，白漆先碎成光屑
+      float shade=.10+1.05*vD.w*vD.w;float fall=.10+1.15*exp(-pow(hd/50.,2.))+.16*smoothstep(-34.,-10.,vW.z);fall*=.55+.45*smoothstep(1.,.1,ax);
+      vec3 c=mix(vec3(.020)+.018*gr,vec3(.34)*(.80+.20*gr),bar)*shade;c+=bar*vec3(.55)*pow(vD.w,6.)*smoothstep(.12,.4,u);c+=edge*vec3(.10)*(.4+.6*gr);
+      c*=fall;c+=bar*hot*vec3(.75)*(.4+er)+vec3(1.9)*smoothstep(.10,.0,er-hot*1.12+.06)*smoothstep(.02,.2,hot);c*=1.-uC;c+=vec3(.30)*smoothstep(.02,.0,grow-u)*step(uA,.79);
+      float near=smoothstep(.0,.03,u);if(bar<.5&&u<.17+.05*er)discard;gl_FragColor=vec4(c*near,1.);}` })); road.frustumCulled = false; road.renderOrder = -4; G0.add(road);
     // 被连根拔起的楼：亮着窗，拉长，旋进洞里
     const tw = (w, h, d) => { const l = [paint(rbox(w, h, d), '#33383a', .10), paint(at(box(w * .5, h * .07, d * .5), 0, h * .53, 0), '#4a5052', .1)]; for (let y = 0; y < 9; y++) for (let x = 0; x < 4; x++) if (Math.random() < .62) for (const z of [-1, 1]) l.push(paint(at(box(w * .15, h * .055, .06), (x - 1.5) * w * .22, (y - 4) * h * .1, z * d * .505), '#ffffff', .75)); return merge(l); }, TG = [tw(4.5, 13, 4.5), tw(6, 9, 5), tw(3.6, 17, 4)];
     this.towers = [...Array(15)].map((_, i) => { const o = new THREE.Mesh(TG[i % 3], solid(1, .6)); o.frustumCulled = false; o.userData = { p: i / 15, a: i * 2.4, r: rnd(-1, 1), w: rnd(.85, 1.2) }; G0.add(o); return o; });
-    // 被吸进去的雨：一半绕着雨眼盘旋，一半从玩家头顶掠过
-    const M = 3000, ia = new Float32Array(M * 4); for (let i = 0; i < M; i++) ia.set([Math.random(), rnd(6.283), rnd(-1, 1), Math.random()], i * 4); const ig = new THREE.BufferGeometry(); ig.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M * 3), 3)); ig.setAttribute('aS', new THREE.BufferAttribute(ia, 4));
-    add(new THREE.Points(ig, mat({ ...base, uniforms: { uA: this.vA, uE: this.vE }, vertexShader: `attribute vec4 aS;uniform float uA,uE;varying vec3 vC;void main(){float t=fract(aS.x+uTime*(.07+.05*aS.w)*(1.+uE*2.));vec3 p;float k;
-      if(aS.w<.42){float R=mix(98.,20.,pow(t,.62));float a=aS.y-3.4*log(R/98.)*-1.-uTime*.25;vec2 q=vec2(cos(a),sin(a)*.56)*R*(1.+aS.z*.07);q=mat2(.95,.31,-.31,.95)*q;p=${C}+vec3(q,aS.z*5.);k=smoothstep(0.,.12,t)*(1.-smoothstep(.84,1.,t));}
-      else{float u=pow(t,1.7);vec3 s=vec3(sin(aS.y)*(8.+16.*abs(aS.z)),.05,-3.-30.*fract(aS.w*91.));  // 从地上的积水里被拽起来
-        float sw=(1.-u)*u*46.;float a=aS.y+t*8.;p=mix(s,${C},u)+vec3(cos(a),sin(a)*.6,0.)*sw*.5;vec2 cd=(p.xy/max(1.,-p.z)*103.-vec2(0.,33.))*vec2(1.,.8);k=smoothstep(0.,.1,t)*smoothstep(16.,20.,length(cd)+max(0.,40.+p.z)*.3);}
-      k*=smoothstep(.25,.8,uA);vC=mix(vec3(.62,.60,.58),vec3(1.15,.62,.22),smoothstep(.15,.75,t))*.62*k*(.7+.6*fract(aS.w*53.));vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp((85.+150.*pow(fract(aS.w*17.),7.))/max(-m.z,1.),1.1,6.)*k+.01;}`, fragmentShader: `varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*pow(max(0.,1.-d),1.8)*1.5,1.);}` })));
-    // 一起坠落的失物：路锥、车票、伞
-    const cone = merge([paint(cyl(.12, .8, 2.2, 16), '#ff5a26', .5), paint(at(cyl(.36, .5, .45, 16), 0, .05, 0), '#fff4e0', .5), paint(at(box(1.7, .16, 1.7), 0, -1.1, 0), '#d8481d', .3)]), tick = merge([paint(box(2.4, .05, 1.3), '#ff9e55', .5), paint(at(box(2.4, .06, .3), 0, 0, .4), '#2a211d')]), um = cols => { const g = canopyGeo(1.7, 1); return merge([paint(g, cols, .45), paint(at(cyl(.05, .05, 2.6, 6), 0, -.3, 0), '#e8efe9', .3)]); };
-    this.lost = [...Array(16)].map((_, i) => { const lm = solid(1, .5); lm.side = THREE.DoubleSide; const o = new THREE.Mesh(i % 4 === 0 ? cone : i % 4 === 1 ? um(['#c9963f', '#2b2a2c', '#8a3a1a', '#d8d2c6'][i >> 2]) : i % 4 === 2 ? tick : cone, lm); o.userData = { p: i / 16, a: rnd(6.283), s: rnd(1.5, 2.8), r: rnd(-2, 2) }; o.frustumCulled = false; G0.add(o); return o; });
     // 星空列车
     const l = []; for (let i = 0; i < 9; i++) { l.push(paint(at(box(6.4, 2.2, 1.6), i * 7, 0, 0), '#0b1518', .3)); for (let k = 0; k < 6; k++) l.push(paint(at(box(.72, .9, 1.7), i * 7 - 2.4 + k * .96, .3, 0), '#ffb55e', 1.0)); l.push(paint(at(box(6.4, .12, 1.7), i * 7, -.55, 0), '#c98a3a', .6)); } l.push(paint(at(ball(.5, 12), -3.4, 0, 0), '#fff2cf', 4));
-    this.starTrain = new THREE.Mesh(merge(l), mat({ transparent: true, depthWrite: false, uniforms: { uA: this.vA, uX: { value: 0 } }, vertexShader: `attribute vec4 aC;uniform float uX;varying vec4 vC;vec3 orb(float x){float v=x/70.,k=smoothstep(-1.6,2.2,v);float R=mix(78.,1.,pow(k,.8)),a=2.75-v*1.5-k*2.2;vec2 q=vec2(cos(a),sin(a)*.56)*R;q=mat2(.95,.31,-.31,.95)*q;return vec3(q.x,32.7+q.y,-103.+8.*(1.-k));}void main(){vC=aC;vec3 c=orb(uX-position.x),t=normalize(orb(uX-position.x-1.)-c+1e-4);vec3 u=normalize(cross(vec3(0,0,1),t));float z=clamp(length(c-vec3(0.,32.7,-103.))/62.,.03,1.);gl_Position=projectionMatrix*viewMatrix*vec4(c+(u*position.y+vec3(0,0,1)*position.z)*z,1.);}`, fragmentShader: `varying vec4 vC;uniform float uA;void main(){gl_FragColor=vec4(vC.rgb*(.25+vC.a),smoothstep(.45,.8,uA));}` })); add(this.starTrain); G0.visible = false;
+    this.starTrain = new THREE.Mesh(merge(l), mat({ transparent: true, depthWrite: false, uniforms: { uA: this.vA, uC: this.vC, uX: { value: 0 } }, vertexShader: `attribute vec4 aC;uniform float uX;varying vec4 vC;vec3 orb(float x){float v=x/70.,k=smoothstep(-1.6,2.2,v);float R=mix(78.,1.,pow(k,.8)),a=2.75-v*1.5-k*2.2;vec2 q=vec2(cos(a),sin(a)*.56)*R;q=mat2(.95,.31,-.31,.95)*q;return vec3(q.x,32.7+q.y,-103.+8.*(1.-k));}void main(){vC=aC;vec3 c=orb(uX-position.x),t=normalize(orb(uX-position.x-1.)-c+1e-4);vec3 u=normalize(cross(vec3(0,0,1),t));float z=clamp(length(c-vec3(0.,32.7,-103.))/62.,.03,1.);gl_Position=projectionMatrix*viewMatrix*vec4(c+(u*position.y+vec3(0,0,1)*position.z)*z,1.);}`, fragmentShader: `varying vec4 vC;uniform float uA,uC;void main(){gl_FragColor=vec4(vC.rgb*(.25+vC.a),smoothstep(.45,.8,uA)*(1.-uC));}` })); add(this.starTrain); G0.visible = false;
   }
   buildings() {
     // [中心x, 中心z, 宽, 深, 高]
@@ -105,7 +72,7 @@ class City {
       trim.push(paint(at(cyl(.05, .09, 7, 5), x + w * .3, h + 3.5, z), '#1d2426'), paint(at(ball(.16, 6), x + w * .3, h + 7, z), '#ff3a20', 5));
     });
     const m = mat({
-      vertexShader: `attribute float aS;varying float vS;varying vec3 vN,vW;void main(){vS=aS;vN=normal;vW=position;vec3 p=position;float k=sinkK(p);p.y*=1.-.998*k;p.x+=k*(1.-k)*sin(position.y*.35)*2.;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      vertexShader: `attribute float aS;varying float vS;varying vec3 vN,vW;void main(){vS=aS;vN=normal;vW=position;vec3 p=position;float k=sinkK(p);p.y=p.y*(1.-.998*k)-.6*k*k;p.x+=k*(1.-k)*sin(position.y*.35)*2.;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader: `varying float vS;varying vec3 vN,vW;
       void main(){
         float u=abs(vN.x)>.5?vW.z:vW.x,y=vW.y;
@@ -178,7 +145,7 @@ class City {
   sign(tex, x, y, z, ry, w, h, power = 1.6, scr = 0) {
     const m = mat({
       uniforms: { uMap: { value: tex }, uPow: { value: scr ? power * .62 : power * [.02, .34, .02, .46, .02][(City.k = (City.k || 0) + 1) % 5] }, uSeed: { value: rnd(100) }, uScr: { value: scr } },
-      vertexShader: `varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);w.y*=1.-.998*sinkK(w.xyz);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+      vertexShader: `varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);{float sk=sinkK(w.xyz);w.y=w.y*(1.-.998*sk)-.6*sk*sk;}vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: `uniform sampler2D uMap;uniform float uPow,uSeed,uScr;varying vec2 vU;varying vec3 vW;void main(){
         vec3 t=texture2D(uMap,vU).rgb;
         float fl=mix(1.,step(.38,noise(vec2(uTime*9.+uSeed,uSeed)))*(.7+.3*noise(vec2(uTime*31.,uSeed))),step(.45,h11(uSeed)));t=mix(vec3(dot(t,vec3(.35,.5,.15))),t,.72);float dirt=.35+.75*fbm(vU*vec2(3.,6.)+uSeed);
@@ -334,13 +301,13 @@ class City {
           if(dm>0.){ // 归墟：路面是一面映着星河的黑水，斑马线化作光的台阶伸向远方
             float rr=length(p);float t1=uTime*.55;vec2 dir=p/(rr+.01);
             float rg=0.;for(int i=0;i<3;i++){float f=fract(t1*.32+float(i)/3.);rg+=sin((rr-f*46.)*2.6)*exp(-abs(rr-f*46.)*.75)*(1.-f);}
-            vec4 q=vR;q.xy+=(dir*rg*.03+(vec2(noise(p*.8+uTime*.15),noise(p*.8+9.-uTime*.15))-.5)*.014)*q.w;
-            vec3 m=vec3(0.);for(int i=0;i<3;i++){vec4 q2=q;q2.y-=float(i)*.006*q.w;m+=texture2DProj(tDiffuse,q2).rgb;}m/=3.;
+            vec4 q=vR;q.xy+=(dir*rg*.0035+(vec2(noise(p*.8+uTime*.15),noise(p*.8+9.-uTime*.15))-.5)*.0022)*q.w;
+            vec3 m=vec3(0.);float jt=h21(gl_FragCoord.xy+fract(uTime)*61.);for(int i=0;i<7;i++){vec4 q2=q;float o=(float(i)+jt-3.5);q2.xy+=vec2(sin(o*2.4)*.0011,o*.0030)*q.w;m+=min(texture2DProj(tDiffuse,q2).rgb,vec3(3.));}m/=7.;
             float s=bars((p.y+uTime*.55)/3.2,.21)*smoothstep(6.4,6.1,abs(p.x))*exp(-d*.024);
             float ed=(smoothstep(.29,.21,abs(abs(fract((p.y+uTime*.55)/3.2)-.5)-.21)*3.2))*smoothstep(6.4,6.1,abs(p.x))*exp(-d*.02);
-            vec3 pap=VOID+m*(.12+.50*fr)+s*vec3(.0035,.0030,.0025)+ed*vec3(.42,.25,.095)*.12*(.7+.3*sin(p.y*.4-uTime*2.));
-            pap+=abs(rg)*vec3(.045,.028,.012);pap+=flash(vW,vec3(0,1,0))*.05;
-            c=mix(c,pap,dm);c+=mix(vec3(1.1),vec3(.55),fbm(p*.7))*exp(-abs(rr-uDomR)*.8)*2.;
+            vec3 pap=VOID+m*(.26+.62*fr)+s*vec3(.0035,.0030,.0025)+ed*vec3(.42,.25,.095)*.12*(.7+.3*sin(p.y*.4-uTime*2.));
+            pap+=abs(rg)*vec3(.022);pap+=flash(vW,vec3(0,1,0))*.05;
+            c=mix(c,pap,dm);c+=mix(vec3(1.1),vec3(.55),fbm(p*.7))*exp(-abs(rr-uDomR)*.8)*2.*smoothstep(1.,9.,uDomR);
             gl_FragColor=vec4(c,1.);if(dm>.995)return;
           }
           gl_FragColor=vec4(world(c,vW,0.),1.);
@@ -371,13 +338,12 @@ class City {
         vec3 tl;vec3 sc=vec3(.20,.235,.24)+TORCH*torchK(vW,tl)*.62+uViolet*vec3(.8,-.2,1.6)+flash(vW,vec3(0,0,1))*.8;
         float r=length(q);float body=smoothstep(1.,.86,r);
         float rim=smoothstep(.45,.95,r);vec3 dc=vec3(.01,.03,.04)+rim*mix(vec3(.55,.32,.13),vec3(.80,.78,.76),vU.y)*.55+smoothstep(.32,.1,length(q-vec2(-.34,.36)))*2.4+smoothstep(.5,.15,length(q-vec2(.3,-.42)))*vec3(.40,.24,.10);
-        gl_FragColor=vec4(mix(sc,dc,uFreeze),mix(st,body*(.25+.75*max(rim,smoothstep(.4,.1,length(q-vec2(-.34,.36))))),uFreeze)*vA);}`
+        gl_FragColor=vec4(mix(sc,dc,uFreeze),mix(st,body*(.25+.75*max(rim,smoothstep(.4,.1,length(q-vec2(-.34,.36))))),uFreeze)*vA*(1.-.86*domIn(vW)));}`
     });
     const r = this.rainMesh = new THREE.Mesh(g, m); r.frustumCulled = false; r.renderOrder = 5; this.scene.add(r); r.layers.set(1); // 倒影里不画雨
   }
   update(t) {
-    this.vg.visible = this.vA.value > .01; if (this.vg.visible) { this.starTrain.material.uniforms.uX.value = this.trainX || 0; const A = smooth(.35, .8, this.vA.value); for (const o of this.towers) { const u = o.userData, k = (u.p + t * .045) % 1, R = lerp(92, 11, Math.pow(k, .7)) * u.w, a = u.a - k * 6.5; o.position.set(Math.cos(a) * R, 32.7 + Math.sin(a) * R * .8, -101 + 12 * (1 - k)); o.rotation.set(u.r * .6 + t * .12, t * .1 + u.a, a + 1.57); const z = A * Math.min(1, k * 7) * (1 - .86 * Math.pow(k, 2)); o.scale.set(z * (1 - .5 * k) + .001, z * (1 + 1.1 * k * k) + .001, z + .001); }
-      for (const o of this.lost) { const u = o.userData, k = (u.p + t * .085) % 1, R = lerp(88, 5, Math.pow(k, .75)), a = u.a + k * 9, x = Math.cos(a) * R, y = Math.sin(a) * R * .56; o.position.set(x * .95 - y * .31, 32.7 + x * .31 + y * .95, -101 + 14 * (1 - k)); o.rotation.set(t * u.r, t * 1.3, t * u.r * .7); o.scale.setScalar(u.s * A * Math.min(1, k * 8) * (1 - .9 * Math.pow(k, 3)) + .001); } }
+    this.vg.visible = this.vA.value > .01; if (this.vg.visible) { this.starTrain.material.uniforms.uX.value = this.trainX || 0; const A = smooth(.35, .8, this.vA.value); const Z = 1 - this.vC.value; for (const o of this.towers) { const u = o.userData, k = (u.p + t * .045) % 1, R = lerp(92, 11, Math.pow(k, .7)) * u.w, a = u.a - k * 6.5; o.position.set(Math.cos(a) * R, 32.7 + Math.sin(a) * R * .8, -101 + 12 * (1 - k)); o.rotation.set(u.r * .6 + t * .12, t * .1 + u.a, a + 1.57); const z = Z * A * Math.min(1, k * 7) * (1 - .86 * Math.pow(k, 2)); o.scale.set(z * (1 - .5 * k) + .001, z * (1 + 1.1 * k * k) + .001, z + .001); } }
     const dom = G.uDomR.value > 12, on = t % 1.5 < .75; // 停电后只剩黄灯在闪
     for (const [l, i] of this.lamps) l.material.uniforms.uHit.value = 0, this.lampE(l, dom ? (i === 2 ? 5 : .06) : i === 1 && on ? 2.2 : .03);
     if ((this.ef = (this.ef || 0) + 1) % 4 === 0 && G.uDomR.value < 1 && G.uGloom.value < .5) this.drawEye(t);
