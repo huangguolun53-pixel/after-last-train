@@ -17,7 +17,7 @@ const POSES = {
   fist: pose([[1.28, 1.74, .95, .03], [1.33, 1.74, .95, .0], ...FIST], TF),
   none: pose([[.42, .5, .3, .1], [.5, .58, .34, .02], [.58, .64, .36, -.06], [.62, .66, .36, -.16]], [[-.5, -.5, -.7], [-.1, -.35, -.93], [.05, -.3, -.95]]),
   point: pose([[.03, .07, .05, .03], [1.22, 1.72, .95, .02], ...FIST], TF),
-  walk: pose([[.02, .07, .05, .20], [.05, .09, .05, -.13], ...FIST], TF),
+  pray: pose([[.03, .05, .04, .03], [.0, .04, .03, .0], [.02, .05, .04, -.03], [.04, .07, .05, -.075]], [[-.40, -.34, -.85], [-.18, -.10, -.98], [-.06, .02, -1]]),
   cross: pose([[-.03, .30, .16, -.185], [.29, .12, .12, .085], ...FIST], [[-.05, -.62, -.78], [.8, -.38, -.46], [.96, -.05, -.25]])
 };
 const frame = (o, m, a, b) => { const z = o.clone().sub(m).normalize(), x = b.clone().sub(a); x.addScaledVector(z, -x.dot(z)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V3().crossVectors(z, x), z)); };
@@ -130,16 +130,16 @@ class HandView {
       if (g === 'point') { const d0 = this.J[8].clone().sub(this.J[5]); d0.x *= S; q.setFromUnitVectors(d0.normalize(), aim()); q.slerp(new THREE.Quaternion(), .1); }
     } else {
       const br = Math.sin(t * 1.6 + S) * .0012; for (let i = 0; i < 21; i++) this.J[i].lerp(V3(P[i].x, P[i].y + br * (i % 4), P[i].z), k);
-      if (g === 'point') { const T = aim(); e.set(Math.asin(clamp(T.y, -.9, .9)) + .02, Math.atan2(-T.x, -T.z), S * -.5); } else if (g === 'fist') e.set(.92 + Math.sin(t * 2.2) * .02, S * (.30 - .1 * C), S * -.12); else if (g === 'cross') e.set(1.12 + Math.sin(t * 2.2) * .02, S * (.55 - .2 * C), S * (.1 + .1 * Math.sin(t * 1.4) * (1 - C))); else e.set(.35, S * .28, S * -.35); q.setFromEuler(e);
+      if (g === 'point') { const T = aim(); e.set(Math.asin(clamp(T.y, -.9, .9)) + .02, Math.atan2(-T.x, -T.z), S * -.5); } else if (g === 'fist') e.set(.92 + Math.sin(t * 2.2) * .02, S * (.30 - .1 * C), S * -.12); else if (g === 'pray') e.set(1.14 + Math.sin(t * 2.2) * .01, S * -.07, S * (-1.52 + .5 * (ctl.sep || 0))); else if (g === 'cross') e.set(1.12 + Math.sin(t * 2.2) * .02, S * (.55 - .2 * C), S * (.1 + .1 * Math.sin(t * 1.4) * (1 - C))); else e.set(.35, S * .28, S * -.35); q.setFromEuler(e);
     }
     this.q.slerp(q, 1 - Math.exp(-dt * (ctl.w ? 60 : 13)));
     let tx, ty, tz = -D; const nr = Math.min(1, asp / 1.1);
     if (ctl.w) { tx = clamp(sx * hw * .72, -hw * .8, hw * .8); ty = clamp(sy * hh * .5 - hh * .52, -hh * .95, hh * .15); } else if (g === 'cross' || g === 'fist') { tx = S * hw * .3 * nr; ty = -hh * .55; } else { tx = S * hw * .4 + sx * hw * .2; ty = -hh * .66 + sy * hh * .16; }
-    if (g === 'point') tz += .06; if (C > .01) { tx = lerp(tx, S * hw * .17 * nr, C); ty = lerp(ty, -hh * .40, C); tz = lerp(tz, -.40, C); } { const b = this.brace = Math.max(0, (this.brace || 0) - dt * 3), z = this.bz = lerp(this.bz || 0, b, 1 - Math.exp(-dt * 7)); tx = clamp(tx + S * hw * .34 * z, -hw * .96, hw * .96); ty -= hh * .17 * z; } tz += this.kick * .06; ty += this.kick * .016 - (1 - this.on) * .55;
+    if (g === 'point') tz += .06; if (C > .01) { tx = lerp(tx, S * hw * .17 * nr, C); ty = lerp(ty, -hh * .40, C); tz = lerp(tz, -.40, C); if (g === 'pray') { const q = ctl.sep || 0; tx = lerp(tx, S * (.0225 + .20 * q), C); ty = -hh * (.47 + .25 * q); tz = -.46; } } { const b = this.brace = Math.max(0, (this.brace || 0) - dt * 3), z = this.bz = lerp(this.bz || 0, b, 1 - Math.exp(-dt * 7)); tx = clamp(tx + S * hw * .34 * z, -hw * .96, hw * .96); ty -= hh * .17 * z; } tz += this.kick * .06; ty += this.kick * .016 - (1 - this.on) * .55;
     ty += Math.sin(t * 1.7 + S) * .003; tx += Math.sin(t * 1.1 + S * 2) * .002; const j = C * .0016; tx += rnd(-j, j); ty += rnd(-j, j);
     const T = V3(tx, ty, tz), n = Math.max(1, Math.ceil(dt / .012)); if (ctl.w && C < .05) { this.vel.set(0, 0, 0); this.pos.lerp(T, 1 - Math.exp(-dt * 55)); } else for (let i = 0; i < n; i++) { const h = dt / n; this.vel.addScaledVector(T.clone().sub(this.pos), 230 * h).multiplyScalar(Math.exp(-21 * h)); this.pos.addScaledVector(this.vel, h); } // 弹簧，带一点过冲
     this.g.position.copy(this.pos); this.g.quaternion.copy(this.q); if (this.kick) this.g.rotateX(this.kick * this.kick * .22); this.g.visible = this.on > .02; if (!this.g.visible) return; this.solve();
     const w = this.J[9].clone().normalize(); w.x *= S; const down = V3(S * .42, -.80, .42).normalize().applyQuaternion(this.g.quaternion.clone().invert()), dir = w.multiplyScalar(-1).lerp(down, .6).normalize(), side = this.J[5].clone().sub(this.J[17]); side.x *= S; const z = side.addScaledVector(dir, -side.dot(dir)).normalize(); this.sl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(z, dir.clone().negate(), V3().crossVectors(z, dir.clone().negate()))); this.sl.position.addVectors(V3(), dir.multiplyScalar(.176));
-    this.u.uGlow.value.lerp(new THREE.Color(...(col || [0, 0, 0])), 1 - Math.exp(-dt * 10)); this.u.uCast.value += ((g === 'cross' ? .55 + .45 * C : g === 'fist' ? .3 + .5 * C : 0) - this.u.uCast.value) * (1 - Math.exp(-dt * 8)); this.g.updateMatrixWorld(true); this.u.uTip.value.copy(this.tip()); this.u.uTipK.value += ((g === 'point' || g === 'cross' ? 1 : .1) - this.u.uTipK.value) * k;
+    this.u.uGlow.value.lerp(new THREE.Color(...(col || [0, 0, 0])), 1 - Math.exp(-dt * 10)); this.u.uCast.value += ((g === 'cross' || g === 'pray' ? .55 + .45 * C : g === 'fist' ? .3 + .5 * C : 0) - this.u.uCast.value) * (1 - Math.exp(-dt * 8)); this.g.updateMatrixWorld(true); this.u.uTip.value.copy(this.tip()); this.u.uTipK.value += ((g === 'point' || g === 'cross' ? 1 : .1) - this.u.uTipK.value) * k;
   }
 }

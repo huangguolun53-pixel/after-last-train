@@ -3,12 +3,12 @@ class Sound {
   constructor() { this.on = true; this.B = {}; this.last = {}; if (self.SND) this.load(); else self.onSND = () => this.load(); if (self.MUS) this.loadMus(); else self.onMUS = () => this.loadMus(); }
   // 提前解码，不用等点击
   async load() { const O = self.OfflineAudioContext || self.webkitOfflineAudioContext; if (!O) return; const d = new O(1, 1, 44100), S = self.SND; self.SND = null; await Promise.all(Object.keys(S).map(async k => { try { const b = atob(S[k]), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); this.B[k] = await new Promise((y, n) => { const p = d.decodeAudioData(a.buffer, y, n); p && p.catch && p.catch(n); }); } catch (e) { } })); this.loaded = Object.keys(this.B).length; this.ambient(); }
-  /* 配乐：四条同步的循环，按局势推拉。bed 底色、theme 走音的钢琴和女声、chase 追逐、boss 站长 */
+  /* 配乐：五条同步的循环，按局势推拉。bed 底色、theme 走音的钢琴和女声、chase 追逐、boss 站长、onna 女鬼的哼唱（她越近越响） */
   async loadMus() { const O = self.OfflineAudioContext || self.webkitOfflineAudioContext; if (!O) return; const d = new O(1, 1, 32000), S = self.MUS, M = {}; self.MUS = null; for (const k in S) try { const b = atob(S[k]), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); M[k] = await new Promise((y, n) => { const p = d.decodeAudioData(a.buffer, y, n); p && p.catch && p.catch(n); }); } catch (e) { return; } this.M = M; this.startMus(); }
-  startMus() { const c = this.c; if (!c || !this.M || this.ml) return; const t = c.currentTime + .08; this.ml = {}; for (const [k, L] of [['bed', 48], ['theme', 48], ['chase', 24], ['boss', 24]]) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.M[k]; s.loop = true; s.loopStart = .1; s.loopEnd = .1 + L; g.gain.value = 0; s.connect(g).connect(this.mus); s.start(t, .1); this.ml[k] = g.gain; } }
+  startMus() { const c = this.c; if (!c || !this.M || this.ml) return; const t = c.currentTime + .08; this.ml = {}; for (const [k, L] of [['bed', 48], ['theme', 48], ['chase', 24], ['boss', 24], ['onna', 48]]) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.M[k]; s.loop = true; s.loopStart = .1; s.loopEnd = .1 + L; g.gain.value = 0; s.connect(g).connect(this.mus); s.start(t, .1); this.ml[k] = g.gain; } }
   score(frozen) {
-    const m = this.ml; if (!m) return; const t = this.c.currentTime, k = this.ten || 0, s = this.scene, on = (a, b) => smooth(a, b, k), V = frozen ? [0, 0, 0, 0] : { title: [.20, .23, 0, 0], pause: [.10, .10, 0, 0], go: [.17, .19 * (1 - .8 * on(.45, .8)), .30 * on(.45, .85), 0], fight: [.17, .075 * (1 - on(.15, .5)), .62 * on(.22, .75), 0], dark: [.06, 0, 0, 0], boss: [.12, 0, .20 * on(.5, .9), .78], lose: [.20, .15, 0, 0], win: [.05, .23, 0, 0] }[s] || [.17, .08, 0, 0];
-    ['bed', 'theme', 'chase', 'boss'].forEach((n, i) => m[n].setTargetAtTime(V[i], t, frozen || s === 'dark' ? .12 : i > 1 ? .8 : 1.6));
+    const m = this.ml; if (!m) return; const t = this.c.currentTime, k = this.ten || 0, s = this.scene, on = (a, b) => smooth(a, b, k), w = this.onna || 0, V = frozen ? [0, 0, 0, 0] : { title: [.20, .23, 0, 0], pause: [.10, .10, 0, 0], go: [.17, .19 * (1 - .8 * on(.45, .8)), .30 * on(.45, .85), 0], fight: [.17, .075 * (1 - on(.15, .5)), .62 * on(.22, .75), 0], dark: [0, 0, 0, 0], rush: [.10, 0, .82, .22], boss: [.12, 0, .20 * on(.5, .9), .78], lose: [.20, .15, 0, 0], win: [.05, .23, 0, 0] }[s] || [.17, .08, 0, 0];
+    ['bed', 'theme', 'chase', 'boss'].forEach((n, i) => m[n].setTargetAtTime(V[i] * (i === 1 ? 1 - .75 * w : i === 2 ? 1 - .3 * w : 1), t, frozen || s === 'dark' ? .12 : i > 1 ? .8 : 1.6)); if (m.onna) m.onna.setTargetAtTime(frozen ? 0 : ({ title: .12, go: .15, lose: .30, dark: .10, fight: .05, rush: .03 }[s] || 0) + .46 * w, t, w > .1 ? .9 : 2.2);
   }
   // 放一个音色：同名的有几种变体，不连着重复，每次音高略有不同。没有就返回 false
   play(n, o = {}) {
@@ -121,9 +121,23 @@ class Sound {
   skitter(pan, k) { this.play('skit', { v: .30 * k, pan, j: .14 }); }
   slap(pan) { this.play('slap', { v: 1.1, pan, j: .05 }); }
   gone(pan) { this.play('sting', { v: .55, pan: pan * .6, j: .04 }); this.play('whisper', { v: .7, pan }); }
-  power(on) { this.play(on ? 'pwon' : 'pwoff', { v: 1.05, j: 0 }); if (!on) this.duck(5.2); }
+  power(on) { this.play(on ? 'pwon' : 'pwoff', { v: on ? 1.05 : .75, j: 0, ...(on ? {} : { d: 1.0, f: .35 }) }); }
   bolt(i) { this.play('bolt', { v: .8 + .2 * i, j: .08, pan: [-.5, .5, 0][i] }); }
-  odd(pan) { const L = ['knock', 'music', 'scrape', 'sob', 'knock', 'giggle'], n = L[this.od = ((this.od || 0) + 1 + Math.floor(Math.random() * 3)) % 6]; this.play(n, { v: { knock: .42, music: .30, scrape: .34, sob: .36, giggle: .30 }[n], pan, j: .04, rv: .4 }); }
+  bones(pan, k) { this.play('bone', { v: .34 * k, pan, j: .14, r: 1.18 }); this.play('crack', { v: .26 * k, pan, at: .05, j: .1, r: 1.25 }); } // 一副骨头倒在地上
+  hollow(on) { if (!this.c) return; const t = this.c.currentTime, set = (g, v, k) => { if (!g) return; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, k); }; if (on) { this.play('breaker', { v: .9, r: .8, d: .22, f: .12 }); set(this.mus.gain, 0, .03); this.hol = 1; } else if (this.hol) { this.hol = 0; set(this.mus.gain, 1, 1.2); } }
+  /* 燎原 */
+  pyre(k) {
+    if (k === 'in') { this.duck(7); this.play('suck', { v: .34, r: 1.75, j: 0 }); } else if (k === 'clap') { if (!this.play('pyclap', { v: 1.25, j: 0 })) { this.noise({ f: 900, to: 200, d: 1.2, v: .8, rv: 1 }); return; } this.play('pywave', { v: 1.15, at: .05, j: 0 }); const s = this.play('pysea', { v: .95, at: .22, j: 0 }); if (s && s.stop) this.keep(s); }
+    else if (k === 'pull') this.play('suck', { v: .45, r: 2.6, j: 0 }); else if (k === 'pillar') { this.duck(2.6); this.play('pypillar', { v: 1.7, j: 0 }); this.play('nova', { v: .55, at: .02, r: .82 }); } else this.play('pyember', { v: .9, j: 0 });
+  }
+  face(pan) { this.duck(2.4); this.play('jump', { v: 1.7, pan: pan * .4, j: .04 }); this.play('scream', { v: 1.15, at: .02, j: .06, r: 1.08 }); this.play('scream', { v: .7, at: .16, pan: -pan, j: .1, r: .86 }); }
+  nscream(pan, v = 1) { this.duck(2); this.play('nscream', { v: 1.25 * v, pan: pan * .7, j: .04 }); }
+  nface(pan) { this.duck(2.6); this.play('jump', { v: 1.55, pan: pan * .4, j: .04 }); this.play('nscream', { v: 1.6, at: .01, j: .05, r: 1.04 }); this.play('nscream', { v: .8, at: .07, j: .05, r: .82, pan: -pan * .5 }); this.play('stab', { v: .7, j: .02 }); }
+  flick() { this.play('flick', { v: .60, j: .04 }); }
+  breaker(i, pan) { this.play('breaker' + (i % 3), { v: .72 + .13 * i, r: 1.12 - .07 * i, j: .02, pan }); } // 越灭越近，越来越重
+  stampede() { this.play('stampede', { v: 1.15, j: .02 }); }
+  rush() { this.duck(1.2); this.play('stab', { v: 1.6, j: 0 }); this.play('horde', { v: .8, at: .12, j: 0 }); this.play('stampede', { v: 1.0, off: 2.4, at: .3, j: .03 }); }
+  odd(pan) { const L = ['knock', 'nhum', 'scrape', 'nsob', 'ncount', 'giggle', 'music', 'nsob'], n = L[this.od = ((this.od || 0) + 1 + Math.floor(Math.random() * 3)) % 8]; this.play(n, { v: { knock: .42, music: .30, scrape: .34, sob: .36, giggle: .30 }[n], pan, j: .04, rv: .4 }); }
   // 压迫感：怪物越近越多，弦乐越紧；受惊之后的喘气声
   tense(k) { this.ten = k; if (!this.c || !this.B.tense) return; const l = this.tl || (this.tl = this.lp('tense', 6, this.mus)); if (l) { l.g.setTargetAtTime((this.ml ? .15 : .34) * k * k, this.c.currentTime, .5); l.r.setTargetAtTime(.92 + .16 * k, this.c.currentTime, .8); } }
   breathe(k) { if (!this.c || !this.B.pant) return; const l = this.pl || (this.pl = this.lp('pant', 3.2)); if (l) { l.g.setTargetAtTime(.40 * k, this.c.currentTime, .35); l.r.setTargetAtTime(.88 + .22 * k, this.c.currentTime, .5); } }

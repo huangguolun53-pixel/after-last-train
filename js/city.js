@@ -99,13 +99,13 @@ class City {
         vec3 L=AMB(n)+street(vW,n)+vec3(.030,.013,.008)*exp(-abs(y-9.)*.16)*(1.-uDrain),tor=torch(vW,n),v=normalize(cameraPosition-vW),r=reflect(-v,n);
         vec3 c=alb*(L*1.15+AMB(n)*1.1+tor*1.35);c+=envR(vW,r,18.)*(.02+.22*pow(1.-max(dot(n,v),0.),4.))*(1.-gl);
         if(y>4.6){ // 窗：大多数黑着，偶尔有一扇还亮，灯管在跳
-          float rr=h21(id+vS*17.),fk=h21(id*3.1+vS),blink=mix(1.,step(.35,noise(vec2(uTime*7.+fk*50.,fk*9.))),step(.72,fk)),on=step(.925,rr)*blink;
+          float rr=h21(id+vS*17.),fk=h21(id*3.1+vS),blink=mix(1.,step(.35,noise(vec2(uTime*7.+fk*50.,fk*9.))),step(.72,fk)),on=step(.950-.17*uLit,rr)*blink;
           vec3 warm=mix(vec3(1.,.50,.17),vec3(.55,.86,.80),step(.6,h21(id*1.7+vS)));float brk=step(.86,h21(id+71.+vS))*step(.45,noise(q*vec2(2.,2.6)+id*3.));
           vec3 rg=reflect(-v,normalize(N+vec3(nt.x,nt.y,0.)*.1+(noise(q*3.)-.5)*.03));vec3 pane=envR(vW,rg,120.)*(.10+.9*pow(1.-max(dot(N,v),0.),4.))+alb*(L+tor*.5)*.10;pane*=1.-.85*brk;pane*=.55+.9*noise(q*vec2(9.,1.1)+vS);
-          c=mix(c,pane,gl);c+=gl*on*warm*mix(.24,lu*1.25,.62)*(.40+.70*h21(id+3.))*(.75+.25*smoothstep(0.,.6,cl.x))*(1.-uDrain*.8)*(1.-uGloom)*(1.-uDark);
+          c=mix(c,pane,gl);c+=gl*on*warm*mix(.24,lu*1.25,.62)*(.16+.50*h21(id+3.))*(.75+.25*smoothstep(0.,.6,cl.x))*(1.-uDrain*.8)*(1.-uGloom)*(1.-dkK(vW));
         }else{
-          float k=mix(1.,.25+.75*step(.42,noise(vec2(uTime*8.,bi+vS))),step(.5,h11(bi+vS+9.)));if(first>.5&&bi<.5)k=first==1.?1.:.35+.65*uLf.w;else k*=step(vS>20.?.80:.62,h11(bi*2.31+vS*3.3))*(vS>20.?.38:.8)+.03;
-          vec3 pane=envR(vW,reflect(-v,N),160.)*(.08+.9*pow(1.-max(dot(N,v),0.),4.));c=mix(c,pane+c*.15,gl);c+=alb*em*em*1.5*k*(1.-uDrain*.85)*(1.-uGloom)*(1.-uDark);
+          float k=mix(1.,.25+.75*step(.42,noise(vec2(uTime*8.,bi+vS))),step(.5,h11(bi+vS+9.)));if(first>.5&&bi<.5)k=first==1.?1.:.35+.65*uLf.w;else k*=step(vS>20.?.80:.62,h11(bi*2.31+vS*3.3))*(vS>20.?.38:.8)*(1.+.35*uLit)+.03;
+          vec3 pane=envR(vW,reflect(-v,N),160.)*(.08+.9*pow(1.-max(dot(N,v),0.),4.));c=mix(c,pane+c*.15,gl);c+=alb*em*em*.50*k*(1.-uDrain*.85)*(1.-uGloom)*(1.-dkK(vW));
         }
         c+=alb*flash(vW,N)*2.+uViolet*vec3(.020,.003,.045)*(.4+.6*max(N.z,0.));
         float k=domIn(vW); // 折叠时楼体只剩发光的线框
@@ -148,7 +148,7 @@ class City {
         float fl=mix(1.,step(.38,noise(vec2(uTime*9.+uSeed,uSeed)))*(.7+.3*noise(vec2(uTime*31.,uSeed))),step(.45,h11(uSeed)));t=mix(vec3(dot(t,vec3(.35,.5,.15))),t,.72);float dirt=.35+.75*fbm(vU*vec2(3.,6.)+uSeed);
         if(uScr>.5){vec2 q=fract(vU*vec2(150.,84.))-.5;t*=.72+.5*smoothstep(.5,.2,length(q));}
         float l=dot(t,vec3(.35,.5,.15));
-        vec3 c=t*uPow*fl*dirt*(1.-uDrain*.93)*(1.-uDark*.99)+(vec3(.03)+t*.25)*dirt*uBolt*vec3(.3,.36,.48)+(vec3(.035)+t*.22)*dirt*(vec3(.05,.06,.062)+torch(vW,vN)*1.4)*(1.-uScr);
+        vec3 c=t*uPow*fl*dirt*(1.-uDrain*.93)*(1.-dkK(vW)*.99)+(vec3(.03)+t*.25)*dirt*uBolt*vec3(.3,.36,.48)+(vec3(.035)+t*.22)*dirt*(vec3(.05,.06,.062)+torch(vW,vN)*1.4)*(1.-uScr);
         c+=l*uViolet*vec3(.62,.10,1.35);
         gl_FragColor=vec4(world(c,vW,uScr*.35),1.);}`
     });
@@ -201,8 +201,8 @@ class City {
     for (let x = -70; x < 72; x += 10) { add(at(cyl(.09, .12, 6, 6), x, 13, -45.6), '#2a3231'); add(at(box(.12, .12, 5), x, 15.6, -43.4), '#2a3231'); }
     for (const z of [-41.6, -44.6]) add(at(box(150, .04, .04), 0, 15.2, z), '#0e1314');
     // 路灯与信号灯
-    for (const [x, z, s, on] of [[-12.6, -2, 1, 0], [12.6, -2, -1, 0], [-12.6, -24, 1, 1], [12.6, -24, -1, 1], [-9, -52, 1, 1], [9.5, -52, -1, 1]]) {
-      add(at(cyl(.07, .13, 7.2, 14), x, 3.6, z), '#6a706c'); add(at(cyl(.13, .17, .7, 14), x, .35, z), '#4d524f'); const c = new THREE.QuadraticBezierCurve3(V3(x, 7.15, z), V3(x + s * .25, 8.2, z), V3(x + s * 2.15, 8.12, z)); add(new THREE.TubeGeometry(c, 14, .05, 8), '#6a706c'); add(at(ball(1, 16), x + s * 2.6, 8.08, z, 0, 0, 0, .52, .10, .19), '#474c4a'); add(at(ball(1, 16), x + s * 2.65, 8.01, z, 0, 0, 0, .34, .065, .14), on ? '#ffb469' : '#5c5c55', on ? 7 : 0); if (on) this.lights.push({ p: [x + s * 2.6, 7.7, z], c: z < -40 ? [2.4, 1.2, .41] : [3.0, 1.5, .51], k: .030, cone: 1, f: s > 0 ? 1 : 2, h: 5.4 });
+    for (const [x, z, s, on] of [[-12.6, -2, 1, 2], [12.6, -2, -1, 2], [-12.6, -24, 1, 1], [12.6, -24, -1, 1], [-9, -52, 1, 1], [9.5, -52, -1, 1]]) {
+      add(at(cyl(.07, .13, 7.2, 14), x, 3.6, z), '#6a706c'); add(at(cyl(.13, .17, .7, 14), x, .35, z), '#4d524f'); const c = new THREE.QuadraticBezierCurve3(V3(x, 7.15, z), V3(x + s * .25, 8.2, z), V3(x + s * 2.15, 8.12, z)); add(new THREE.TubeGeometry(c, 14, .05, 8), '#6a706c'); add(at(ball(1, 16), x + s * 2.6, 8.08, z, 0, 0, 0, .52, .10, .19), '#474c4a'); add(at(ball(1, 16), x + s * 2.65, 8.01, z, 0, 0, 0, .34, .065, .14), on ? '#ffb469' : '#5c5c55', on ? 7 : 0); if (on) this.lights.push({ p: [x + s * 2.6, 7.7, z], c: z < -40 ? [2.4, 1.2, .41] : [3.0, 1.5, .51], k: .030, cone: 1, f: s > 0 ? 1 : 2, h: 5.4, lz: on === 2 ? 1 : 0 });
     }
     this.lamps = [];
     for (const [x, z, s] of [[-10.6, -9.6, 1], [10.6, -9.6, -1], [-10.6, -27.6, 1], [10.6, -27.6, -1]]) {
@@ -239,7 +239,7 @@ class City {
   air() {
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }, put = (g, m, o, r) => { const h = new THREE.Mesh(g, m); h.frustumCulled = false; h.renderOrder = o; h.layers.set(1); (r ? this.root : this.scene).add(h); return h; }; this.airPut = put; this.airAdd = add;
     const cones = []; for (const [x, z, s] of [[-12.6, -24, 1], [12.6, -24, -1], [-9, -52, 1], [9.5, -52, -1]]) { const g = new THREE.CylinderGeometry(.35, 3.1, 7.8, 32, 1, true); g.translate(x + s * 2.6, 3.95, z); cones.push(g); }
-    this.coneM = mat({ ...add, vertexShader: `varying vec3 vW,vN,vC;varying vec2 vU;void main(){vU=uv;vN=mat3(modelMatrix)*normal;vC=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `varying vec3 vW,vN,vC;varying vec2 vU;void main(){vec3 v=normalize(cameraPosition-vW);float e=pow(abs(dot(normalize(vN),normalize(vec3(v.x,0.,v.z)))),2.6);float rn=.65+.7*noise(vec2(vU.x*60.,vW.y*1.3+uRainT*13.));gl_FragColor=vec4(vec3(1.,.50,.19)*e*pow(vU.y,2.0)*.13*rn*(vC.x<0.?uLf.x:uLf.y)*(1.-uDark)*(1.-domIn(vW))*(1.-uDrain)*(1.-uGloom)*smoothstep(1.2,5.,length(vW.xz)),1.);}` }); put(merge(cones), this.coneM, 4, 1);
+    this.coneM = mat({ ...add, vertexShader: `varying vec3 vW,vN,vC;varying vec2 vU;void main(){vU=uv;vN=mat3(modelMatrix)*normal;vC=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `varying vec3 vW,vN,vC;varying vec2 vU;void main(){vec3 v=normalize(cameraPosition-vW);float e=pow(abs(dot(normalize(vN),normalize(vec3(v.x,0.,v.z)))),2.6);float rn=.65+.7*noise(vec2(vU.x*60.,vW.y*1.3+uRainT*13.));gl_FragColor=vec4(vec3(1.,.50,.19)*e*pow(vU.y,2.0)*.13*rn*(vC.x<0.?uLf.x:uLf.y)*(1.+.4*uLit)*(1.-dkK(vW))*(1.-domIn(vW))*(1.-uDrain)*(1.-uGloom)*smoothstep(1.2,5.,length(vW.xz)),1.);}` }); put(merge(cones), this.coneM, 4, 1);
     const fog = []; for (let i = 0; i < 9; i++) { const g = new THREE.PlaneGeometry(46, 6.5, 36, 6); g.translate(rnd(-7, 7), 2.4, -9 - i * 6.2); fog.push(g); }
     put(merge(fog), mat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `varying vec3 vW,vL;varying vec2 vU;void main(){vU=uv;vW=position;vec3 tl;vL=airL(position)*.085+TORCH*torchK(position,tl)*.075;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fragmentShader: `varying vec3 vW,vL;varying vec2 vU;void main(){vec2 cw=toC(vW.xz);float n=fbm(vec2((cw.x+cw.y*.6)*.13+uRainT*.09,vW.y*.36-uRainT*.03+(cw.y-cw.x*.5)*.11));float a=smoothstep(.34,.85,n)*smoothstep(0.,.22,vU.y)*smoothstep(1.,.35,vU.y)*smoothstep(0.,.18,vU.x)*smoothstep(1.,.82,vU.x);if(a<.004)discard;vec3 c=vec3(.016,.021,.025)+vL+uViolet*vec3(.05,.01,.14);c+=flash(vW,vec3(0,0,1))*.035;gl_FragColor=vec4(c,a*mix(.55,.20,uIn)*(1.-domIn(vW)));}` }), 3);
     const st = []; for (const [x, z] of [[-3.4, -11.5], [5.2, -21], [-6, -26]]) { const g = new THREE.PlaneGeometry(2.6, 5), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([x, 2.45, z], i * 3); g.setAttribute('aO', new THREE.BufferAttribute(a, 3)); st.push(g); }
@@ -276,16 +276,17 @@ class City {
           z=max(z,dz*box);
           z=max(z,step(abs(p.x),.09)*step(p.y,-34.)*step(fract(p.y*.16),.55));
           z*=.18+.82*smoothstep(.36,.62,fbm(p*1.9)*.62+noise(p*9.)*.38);z*=.80;
-          float walk=max(smoothstep(12.9,13.1,abs(p.x))*step(-60.,p.y),step(10.6,p.y)),arc=inR(p,vec4(-5.2,5.2,11.4,62.)),hall=inR(p,vec4(-9.6,9.6,94.,118.4)),plat=step(118.4,p.y);
+          float walk=max(smoothstep(12.9,13.1,abs(p.x))*step(-60.,p.y),step(10.6,p.y)),arc=inR(p,vec4(-5.2,5.2,11.4,62.)),hall=inR(p,vec4(-9.6,9.6,94.,118.4)),plat=step(118.4,p.y),lane=laneK(p),flt=flatK(p);walk*=1.-lane;
           float tile=min(abs(fract(p.x*1.1)-.5),abs(fract(p.y*1.1)-.5));float tv=0.;
           if(arc>.5){vec2 b=vec2(p.x*3.2,p.y*6.4);b.x+=step(1.,mod(b.y,2.))*.5;vec2 bi=floor(b),bf=fract(b);tile=min(min(bf.x,1.-bf.x)*.31,min(bf.y,1.-bf.y)*.156)*1.6;tv=h21(bi)-.5;}
           else if(hall>.5){vec2 b=p/.45,bi=floor(b),bf=fract(b);tile=min(min(bf.x,1.-bf.x),min(bf.y,1.-bf.y))*.9;tv=(h21(bi)-.5)*.5;}
+          else if(flt>.5){vec2 b=p/.305,bi=floor(b),bf=fract(b);tile=min(min(bf.x,1.-bf.x),min(bf.y,1.-bf.y))*.75;tv=(h21(bi)-.5)*.55+(mod(bi.x+bi.y,2.)-.5)*.75;}
           else if(plat>.5){vec2 b=p/vec2(1.2,1.2),bf=fract(b);tile=min(min(bf.x,1.-bf.x),min(bf.y,1.-bf.y))*1.6;tv=(h21(floor(b))-.5)*.3;}
           vec3 t1=texture2D(uRoad,p/2.6).rgb,t2=texture2D(uRoad,mat2(.8,.6,-.6,.8)*p/6.1+.37).rgb;float ag=t1.z*.62+t2.z*.38;vec2 mn=((t1.xy-.5)*1.3+(t2.xy-.5)*.7);
-          float macro=fbm(p*.33+3.),wet=smoothstep(.40,.60,macro+(.5-ag)*.10)*(1.-dry*mix(.80,.45,smoothstep(.45,.7,macro)));wet=max(wet,arc*.18);                                          // 低洼处积水，石子露出水面
+          float macro=fbm(p*.33+3.),wet=smoothstep(.40,.60,macro+(.5-ag)*.10)*(1.-dry*mix(.80,.45,smoothstep(.45,.7,macro)));wet=max(wet,arc*.18);if(lane>.5)wet=max(wet,smoothstep(.40,.66,noise(p*vec2(.9,.7)+3.)*.7+noise(p*3.1)*.3)*(1.-dry)*.95);                                          // 低洼处积水，石子露出水面
           float ck=smoothstep(.022,.0,abs(noise(p*.62+noise(p*2.6)*.35+ag*.06)-.5))*smoothstep(34.,6.,d),pt=smoothstep(.60,.615,fbm(p*.21+17.));
           vec3 base=vec3(.092,.094,.096)*ag*ag*2.6*(.55+.75*fbm(p*.9));base*=mix(1.,.58,pt)*(1.-.8*ck);
-          base=mix(base,vec3(.115,.112,.104)*(.35+.9*ag)*(.30+.70*smoothstep(.012,.035,tile))*(1.+tv*.9)*mix(vec3(1.),arc>.5?mix(vec3(1.10,.80,.66),vec3(.72,.74,.76),step(1.6,abs(p.x))):hall>.5?vec3(1.30,1.28,1.20):vec3(1.),max(arc,hall)),walk);if(plat>.5){float yl=step(2.45,p.x)*step(p.x,2.85),bd=smoothstep(.20,.12,length(fract(p*9.)-.5));base=mix(base,vec3(.42,.30,.035)*(.55+.45*bd)*(.5+.6*ag),yl);base=mix(base,vec3(.40)*(.4+.6*ag),step(3.35,p.x)*step(p.x,3.52));}if(z>0.){z*=smoothstep(.20,.46,ag+.25*fbm(p*2.3));base=mix(base,vec3(.42,.415,.385)*(.50+.55*ag)*(.6+.6*macro),z);}base*=mix(1.,.52,wet*(1.-z*.5));
+          base=mix(base,vec3(.115,.112,.104)*(.35+.9*ag)*(.30+.70*smoothstep(.012,.035,tile))*(1.+tv*.9)*mix(vec3(1.),arc>.5?mix(vec3(1.10,.80,.66),vec3(.72,.74,.76),step(1.6,abs(p.x))):hall>.5?vec3(1.30,1.28,1.20):flt>.5?vec3(.92,.80,.58):vec3(1.),max(max(arc,hall),flt)),walk);if(lane>.5)base*=.80+.35*fbm(p*1.7+5.);if(plat>.5){float yl=step(2.45,p.x)*step(p.x,2.85),bd=smoothstep(.20,.12,length(fract(p*9.)-.5));base=mix(base,vec3(.42,.30,.035)*(.55+.45*bd)*(.5+.6*ag),yl);base=mix(base,vec3(.40)*(.4+.6*ag),step(3.35,p.x)*step(p.x,3.52));}if(z>0.){z*=smoothstep(.20,.46,ag+.25*fbm(p*2.3));base=mix(base,vec3(.42,.415,.385)*(.50+.55*ag)*(.6+.6*macro),z);}base*=mix(1.,.52,wet*(1.-z*.5));
           float bl=smoothstep(.655,.70,fbm(p*.42+31.)+.10*noise(p*5.))*smoothstep(1.5,5.,length(p));
           {vec2 a0=vec2(-2.6,-8.6),b0=vec2(3.6,-20.),ab=b0-a0;float h=clamp(dot(p-a0,ab)/dot(ab,ab),0.,1.);vec2 o=p-a0-ab*h;float w=dot(o,vec2(-ab.y,ab.x))/length(ab)+.35*sin(h*7.);float s1=smoothstep(.40,.10,abs(w))*smoothstep(.36,.62,noise(vec2(w*14.,h*5.))*.6+noise(p*3.)*.5)*step(.001,h)*step(h,.999)*(.45+.55*smoothstep(1.,.2,h));bl=max(bl,s1*.95);} // 有人被拖走了
           base=mix(base,vec3(.042,.0035,.0025)*(.6+.6*ag),bl*.88);wet=max(wet,bl*.75);

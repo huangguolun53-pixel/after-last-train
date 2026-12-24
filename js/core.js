@@ -8,15 +8,19 @@ const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 
 const G = {   // 所有材质共用同一份 uniform
   uTime: { value: 0 }, uRainT: { value: 0 }, uFreeze: { value: 0 },
   uDomR: { value: 0 }, uFlashP: { value: V3() }, uFlashC: { value: V3() },
-  uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
+  uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
   uTorP: { value: V3(.3, 1.5, 0) }, uTorD: { value: V3(0, 0, -1) }, uTor: { value: 1 }
 };
 
 const COMMON = /* glsl */`
-uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD;
+uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD;
 vec2 toC(vec2 p){return vec2(uPl.z*p.x+uPl.w*p.y,-uPl.w*p.x+uPl.z*p.y)+uPl.xy;}   // 画面坐标 → 城市坐标
 float inR(vec2 p,vec4 r){return step(r.x,p.x)*step(p.x,r.y)*step(r.z,p.y)*step(p.y,r.w);}
-float roofed(vec2 p,float y){return max(max(inR(p,vec4(-5.2,5.2,12.,62.))*step(y,7.6),inR(p,vec4(-9.5,9.5,94.,118.4))*step(y,4.6)),max(inR(p,vec4(-75.,75.,-46.4,-39.6))*step(y,9.),inR(p,vec4(-6.6,-.9,118.4,174.))*step(y,4.4)));}
+float flatK(vec2 p){return max(max(inR(p,vec4(5.2,22.4,42.4,45.6)),inR(p,vec4(19.2,22.4,45.6,59.))),max(inR(p,vec4(12.8,19.2,55.8,59.)),inR(p,vec4(12.8,16.,59.,62.))));}
+float laneK(vec2 p){return max(max(inR(p,vec4(-12.4,-9.2,10.8,30.4)),inR(p,vec4(-21.2,-9.2,27.2,30.4))),max(max(inR(p,vec4(-27.2,-17.8,26.,38.2)),inR(p,vec4(-21.6,-18.6,38.2,50.4))),inR(p,vec4(-21.6,-5.2,47.4,50.4))));}
+float deepR(vec2 p,float y){return max(max(inR(p,vec4(3.7,7.3,131.9,194.6))*step(y,2.6),inR(p,vec4(.6,9.1,190.,262.))*step(y,4.1)),max(inR(p,vec4(9.,31.2,214.,256.2))*step(y,3.1),inR(p,vec4(-22.8,-19.,67.2,70.8))*step(y,2.5)));}
+float roofed(vec2 p,float y){return max(max(inR(p,vec4(-5.2,5.2,12.,60.))*step(y,7.6),inR(p,vec4(-9.5,9.5,94.,118.4))*step(y,4.6)),max(max(inR(p,vec4(-75.,75.,-46.4,-39.6))*step(y,9.),inR(p,vec4(-6.6,-.9,118.4,174.))*step(y,4.4)),max(inR(p,vec4(-9.2,-5.2,47.4,50.4))*step(y,3.3),max(flatK(p)*step(y,2.75),deepR(p,y)))));}
+float dkK(vec3 w){return max(uDark,smoothstep(uOutR,uOutR+2.5,length(w.xz)));}   // 这个地方停电了没有
 const vec3 TORCH=vec3(1.,.90,.74);
 float h11(float n){return fract(sin(n*127.1)*43758.5453);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -43,29 +47,31 @@ vec3 cosmos(vec3 d){
   return c;}
 vec3 haze(vec3 dir){ // 雨夜的城市天光：上方墨绿，地平线泛暖
   float h=clamp(dir.y,0.,1.);
-  vec3 night=mix(vec3(.0165,.0205,.0225),vec3(.0022,.0036,.0050),pow(h,.36));
+  vec3 night=mix(vec3(.0074,.0094,.0108),vec3(.0011,.0018,.0026),pow(h,.36));
   vec3 dawn=mix(vec3(.62,.34,.24),vec3(.09,.17,.24),pow(h,.42));
-  return mix(mix(night*(1.-.5*uDark)+uBolt*vec3(.030,.038,.056)*(.5+.9*h),dawn,uDawn),vec3(.0050,.0072,.0082),uGloom*.92)+uViolet*vec3(.022,.004,.045)*(1.-h);
+  return mix(mix(night*(1.-.62*uDark)*(1.+.55*uLit)+uBolt*vec3(.030,.038,.056)*(.5+.9*h),dawn,uDawn),vec3(.0050,.0072,.0082),uGloom*.92)+uViolet*vec3(.022,.004,.045)*(1.-h)+uFire*vec3(.024,.0040,.0006)*(1.05-.55*h);
 }
 // 手电：你手里唯一可靠的光
-float torchK(vec3 wp,out vec3 l){vec3 d=uTorP-wp;float D=length(d);l=d/D;float c=dot(-l,uTorD);float hot=smoothstep(.945,.992,c),mid=smoothstep(.80,.97,c),rim=smoothstep(.62,.90,c);return uTor*(hot*.55+mid*.40+rim*.07)*(.93+.07*noise(vec2(uTime*5.,3.)))*7.4/(2.5+D*.05+D*D*.0145);}
+float torchK(vec3 wp,out vec3 l){vec3 d=uTorP-wp;float D=length(d);l=d/D;float c=dot(-l,uTorD);float hot=smoothstep(.950,.993,c),mid=smoothstep(.865,.975,c),rim=smoothstep(.70,.92,c);return uTor*(hot*.62+mid*.24+rim*.030)*(.90+.10*noise(vec2(uTime*5.,3.)))*6.8/(2.9+D*.06+D*D*.0185);}
 vec3 torch(vec3 wp,vec3 n){vec3 l;float k=torchK(wp,l);return TORCH*k*max(dot(n,l),0.);}
 /* 街上真实存在的光源：四盏钠灯、三台售货机、一辆还亮着车灯的弃车。楼、路、车、僵尸都由它们照亮 */
 const vec3 SOD=vec3(1.,.50,.17),COOL=vec3(.72,.92,1.),HEAD=vec3(1.,.90,.72);
 float vendF(float k){return k<.5?1.:k<1.5?uLf.w:.9;}
-vec3 AMB(vec3 n){return vec3(.0165,.0215,.0265)*(.62+.38*n.y)*(1.-.55*uDark)+uBolt*vec3(.30,.38,.54)*(.045+.62*pow(max(dot(n,vec3(-.60,.50,.62)),0.),1.6));}
+vec3 AMB(vec3 n){return vec3(.0066,.0088,.0114)*(.62+.38*n.y)*(1.-.68*uDark)*(1.+.55*uLit)+uBolt*vec3(.30,.38,.54)*(.045+.62*pow(max(dot(n,vec3(-.60,.50,.62)),0.),1.6));}
 vec3 headE(vec3 wp,vec3 n){vec3 d=wp-uHP;float L=length(d);d/=L;return HEAD*uLf.z*smoothstep(.955,.997,dot(d,uHD))*max(dot(n,-d)*.9+.1,0.)*7./(1.+L*L*.010);}
+// 燎原：火海从脚下往上照，墙根最亮，越高越暗，忽明忽暗
+vec3 fireE(vec3 w,vec3 n){if(uFire<.003)return vec3(0.);float k=uFire*smoothstep(uFireR+3.,uFireR-5.,length(w.xz)),y=max(w.y,0.),f=.74+.42*noise(vec2(w.x*.19+uTime*2.1,w.z*.19-uTime*1.7));return vec3(1.,.235,.032)*k*f*(.52*exp(-y*.055)*(.52-.48*n.y)+.55*exp(-y*.50));}
 vec3 street(vec3 wp,vec3 n){
   vec3 E=headE(wp,n);for(int i=0;i<7;i++){vec3 d=uLP[i].xyz-wp;float q=dot(d,d)+.02;vec3 l=d*inversesqrt(q);E+=uLC[i].rgb*mix(1.,smoothstep(.10,.80,l.y),uLC[i].w)*max(dot(n,l)*.86+.14,0.)/(1.+q*uLP[i].w);}
-  return E*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark);}
+  return E*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark)+fireE(wp,n);}
 // 反射方向上能看见什么：低空的雾光、几盏灯、远处零星的窗
 vec3 envR(vec3 wp,vec3 r,float s){
-  float g=(s+8.)*.0085;vec3 c=mix(vec3(.006,.008,.010),vec3(.030,.036,.040),smoothstep(-.12,.10,r.y)*smoothstep(1.,.12,r.y)),q=vec3(0.);
+  float g=(s+8.)*.0085;vec3 c=mix(vec3(.0030,.0040,.0052),vec3(.012,.015,.018),smoothstep(-.12,.10,r.y)*smoothstep(1.,.12,r.y)),q=vec3(0.);
   for(int i=0;i<7;i++){vec3 d=uLP[i].xyz-wp;float e=dot(d,d)+.02;q+=uLC[i].rgb*pow(max(dot(r,d*inversesqrt(e)),0.),s*mix(.5,1.,uLC[i].w))/(1.+e*mix(.012,.0022,uLC[i].w));}
   {vec3 d=uHP-wp;float e=dot(d,d);q+=HEAD*uLf.z*2.4*pow(max(dot(r,d*inversesqrt(e)),0.),s)/(1.+e*.0022);}c+=q*.36*g*(1.-uDrain*.9)*(1.-uGloom)*(1.-uDark);
-  vec2 rc=toC(r.xz)-uPl.xy;float a=atan(rc.x,-rc.y);c+=exp(-pow((r.y-.16)*4.5,2.))*mix(vec3(.10,.055,.026),vec3(.04,.075,.080),step(.5,fract(a*1.9)))*smoothstep(.50,.80,noise(vec2(a*11.,r.y*9.)))*(1.-uDrain*.9)*(1.-uGloom)*(1.-uDark);return c;}
+  vec2 rc=toC(r.xz)-uPl.xy;float a=atan(rc.x,-rc.y);c+=exp(-pow((r.y-.16)*4.5,2.))*mix(vec3(.10,.055,.026),vec3(.04,.075,.080),step(.5,fract(a*1.9)))*smoothstep(.50,.80,noise(vec2(a*11.,r.y*9.)))*(1.-.94*uIn)*(1.-uDrain*.9)*(1.-uGloom)*(1.-uDark);return c;}
 // 空气里的散射：雾、雨丝、灯光周围的光晕
-vec3 airL(vec3 wp){vec3 E=vec3(0.),d=wp-uHP;float L=length(d);for(int i=0;i<7;i++){vec3 e=uLP[i].xyz-wp;float q=dot(e,e)+.02;E+=uLC[i].rgb*mix(.5,smoothstep(.10,.80,e.y*inversesqrt(q)),uLC[i].w)/(1.+q*uLP[i].w);}return (E+HEAD*uLf.z*smoothstep(.95,.999,dot(d/L,uHD))*2.4/(1.+L*.05))*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark);}
+vec3 airL(vec3 wp){vec3 E=vec3(0.),d=wp-uHP;float L=length(d);for(int i=0;i<7;i++){vec3 e=uLP[i].xyz-wp;float q=dot(e,e)+.02;E+=uLC[i].rgb*mix(.5,smoothstep(.10,.80,e.y*inversesqrt(q)),uLC[i].w)/(1.+q*uLP[i].w);}return (E+HEAD*uLf.z*smoothstep(.95,.999,dot(d/L,uHD))*2.4/(1.+L*.05))*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark)+vec3(1.,.22,.03)*uFire*.15;}
 float domIn(vec3 wp){return uDomR>.01?smoothstep(uDomR+.2,uDomR-1.8,length(wp.xz)):0.;}
 vec3 flash(vec3 wp,vec3 n){vec3 d=uFlashP-wp;float q=dot(d,d);return uFlashC*max(dot(n,d)/sqrt(q+.01)*.7+.3,0.)/(1.+q*.09);}
 #if defined(CUT)&&defined(FRAG)
@@ -147,7 +153,7 @@ void main(){
   c+=bead*pow(max(dot(r,normalize(vec3(-.3,.85,.45))),0.),14.)*.8;
   float kd=domIn(vW)*uKeep;c=mix(c,a*(vec3(.05,.07,.09)+vec3(.30,.24,.17)*max(n.y,0.))+fr*(vec3(.62,.64,.70)*step(n.x,0.)+vec3(1.25,.72,.30)*step(0.,n.x))*.8,kd*.78);
   c+=a*flash(vW,n)+fr*flash(vW,n)*.35;
-  c+=a*max(vC.a,0.)*(1.+.06*sin(uTime*9.+vW.x))*(1.-uDark*.985);
+  c+=a*max(vC.a,0.)*(1.+.06*sin(uTime*9.+vW.x))*(1.-dkK(vW)*.985);
   c=mix(c,vec3(.40,.07,1.)*(.22+fr*1.3),uVio);
   c+=uHit*vec3(.30,.02,.012);
   gl_FragColor=vec4(world(c,vW,uKeep),1.);

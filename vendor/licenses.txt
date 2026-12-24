@@ -57,3 +57,6 @@ Modified for this game: reshaped, re-textured, decimated and re-rigged into zomb
 ------------------------------------------------------------
 Fonts (fonts/): Noto Sans SC, Noto Serif SC and Dela Gothic One, subset to the characters used in this game
 SIL Open Font License 1.1 — https://openfontlicense.org
+Ma Shan Zheng (title lettering outlines in js/title.js)
+Copyright 2018 The MaShanZheng Project Authors (https://github.com/googlefonts/mashanzheng)
+Licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org
