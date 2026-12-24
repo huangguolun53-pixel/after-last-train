@@ -55,5 +55,5 @@ https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
 Modified for this game: reshaped, re-textured, decimated and re-rigged into zombies.
 
 ------------------------------------------------------------
-Fonts (fonts/): Noto Sans SC and Dela Gothic One, subset to the characters used in this game
+Fonts (fonts/): Noto Sans SC, Noto Serif SC and Dela Gothic One, subset to the characters used in this game
 SIL Open Font License 1.1 — https://openfontlicense.org

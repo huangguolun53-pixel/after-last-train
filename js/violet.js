@@ -1,8 +1,8 @@
-/* 紫雨。整条街的雨停住，被卷上半空，聚成一颗巨大的紫色球；1.5 秒时猛地一缩，向外炸开。
+/* 紫曜。整条街的雨停住，被卷上半空，聚成一颗巨大的紫色球；1.5 秒时猛地一缩，向外炸开。
    冲击波一路推到镜头前，最后余下的光变回紫色的细雨落下来 */
 class VioletRain {
   constructor(scene) {
-    const T1 = VioletRain.T1; this.C = V3(0, 7.0, -21); this.u = { uT: { value: -9 }, uTip: { value: V3() }, uC: { value: this.C }, uR: { value: 0 }, uB: { value: -9 }, uK: { value: 0 } }; this.m = {};
+    const T1 = VioletRain.T1; this.C = V3(0, 7.0, -21); this.u = { uT: { value: -9 }, uTip: { value: V3() }, uC: { value: this.C }, uR: { value: 0 }, uB: { value: -9 }, uK: { value: 0 } }; this.m = {}; this.blasts = [[-9, 1.5, -13, .16], [8.5, 2, -17, .24], [-6, 1.5, -34, .20], [7, 1.8, -36, .33], [11, 1.5, -9, .40], [-11.5, 2, -24, .46]];
     const HEAD = `uniform float uT,uR,uB,uK;uniform vec3 uTip,uC;const float T1=${T1.toFixed(2)};`, add = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending };
     const mk = (n, g, vs, fs, o = 7, up = 1, opt = {}) => { const m = new THREE.Mesh(g, mat({ ...add, ...opt, uniforms: this.u, vertexShader: HEAD + vs, fragmentShader: '/*KEEPCOLOR*/' + HEAD + fs })); m.frustumCulled = false; m.visible = false; m.renderOrder = o; if (up) m.layers.set(1); scene.add(m); return this.m[n] = m; };
     const strip = (n, N, attrs) => { const g = new THREE.InstancedBufferGeometry(), p = [], id = []; for (let i = 0; i <= n; i++) { p.push(i / n, -1, 0, i / n, 1, 0); if (i < n) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(id); for (const k in attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(attrs[k], attrs[k].length / N)); g.instanceCount = N; return g; };
@@ -47,36 +47,42 @@ class VioletRain {
     /* 6. 地面：球的倒影光、往里收的涟漪；炸开后是一圈推出去的亮边和龟裂的余光 */
     mk('floor', new THREE.PlaneGeometry(1, 1), `varying vec3 vW;void main(){vW=vec3(position.x*110.,.04,-26.+position.y*70.);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
       `varying vec3 vW;void main(){vec2 p=vW.xz-uC.xz;float r=length(p);vec3 c=vec3(0.);if(uB<0.){float f=fract(r*.17+uT*1.7);c=vec3(.26,.07,.85)*exp(-r*.15)*uR*.026*(.5+.8*noise(p*.9+uT))+vec3(.66,.42,1.)*smoothstep(.10,0.,abs(f-.5))*exp(-r*.11)*.30*smoothstep(.15,.8,uT);}
-        else{float R=uB*${(VioletRain.V).toFixed(1)},d=r-R,n=noise(p*.7);float e=exp(-abs(d+n*1.2)*1.3)*.75+exp(-max(-d,0.)*.22)*step(d,0.)*.14;float cr=pow(1.-abs(noise(p*.62+3.)*2.-1.),12.)*step(d,0.);float fade=1.-smoothstep(.45,1.5,uB);c=(vec3(.42,.13,1.)*e+vec3(1.,.88,1.)*exp(-abs(d+n*1.2)*5.)*.9)*(1.-smoothstep(.35,.95,uB))+vec3(.55,.20,1.)*cr*fade*.55*exp(-r*.018);}
+        else{float R=uB*${(VioletRain.V).toFixed(1)},d=r-R,n=noise(p*.7);float e=exp(-abs(d+n*1.2)*1.3)*.75+exp(-max(-d,0.)*.22)*step(d,0.)*.14;float cr=pow(1.-abs(noise(p*.62+3.)*2.-1.),12.)*step(d,0.);float fade=1.-smoothstep(.8,1.95,uB);c=(vec3(.42,.13,1.)*e+vec3(1.,.88,1.)*exp(-abs(d+n*1.2)*5.)*.9)*(1.-smoothstep(.35,.95,uB))+vec3(.55,.20,1.)*cr*fade*.85*exp(-r*.018);}
         gl_FragColor=vec4(c,1.);}`, 2, 0);
 
-    /* 7. 爆心：先是一瞬白热，再翻成紫色的火云 */
-    mk('fire', quad, `varying vec2 vP;void main(){vP=position.xy;float b=max(uB,0.);vec4 c=viewMatrix*vec4(uC,1.);c.xy+=vP*(5.+27.*(1.-exp(-b*4.2)));gl_Position=projectionMatrix*c;}`,
-      `varying vec2 vP;void main(){float b=uB;if(b<0.||b>1.)discard;float r=length(vP),an=atan(vP.y,vP.x),k=b;vec2 q=vP*(2.6-1.1*k);float n=fbm(q*1.6+fbm(q*2.1-b*1.2)*1.5+vec2(0.,-b*.6)),n2=fbm(q*4.2+n*2.+b);float d=n*.95+.40-r*1.10-k*.95+n2*.24;float body=smoothstep(.0,.30,d),rim=smoothstep(.30,.02,d)*smoothstep(-.03,.05,d);
-        float hot=exp(-b*15.),die=1.-smoothstep(.35,.95,b);vec3 c=vec3(.20,.045,.80)*body*(.06+.85*n2*n2)*die+vec3(.62,.34,1.)*rim*die*.42+vec3(1.,.88,1.)*(exp(-r*r*(7.+b*40.))*hot*3.2+smoothstep(.42,.72,d)*(1.-smoothstep(.02,.28,b))*.55);
-        float ray=pow(noise(vec2(an*5.,3.)),4.)*3.5+pow(noise(vec2(an*17.,9.)),6.)*4.;c+=vec3(.66,.40,1.)*ray*exp(-r*2.2)*hot*.9;gl_FragColor=vec4(c*smoothstep(1.,.72,r),1.);}`, 10);
+    /* 7. 爆心：先是一瞬白热，再翻成紫色的火云；随后沿街一连串小爆炸。aB = 位置 + 起爆时刻，aZ = 大小、种子 */
+    const FQ = new THREE.InstancedBufferGeometry(), bl = [[this.C.x, this.C.y, this.C.z, 0], ...this.blasts]; FQ.index = quad.index; FQ.setAttribute('position', quad.attributes.position); FQ.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(bl.flat()), 4)); FQ.setAttribute('aZ', new THREE.InstancedBufferAttribute(new Float32Array(bl.flatMap((_, i) => [i ? rnd(7.5, 10.5) : 40, i * 3.7])), 2)); FQ.instanceCount = bl.length;
+    mk('fire', FQ, `attribute vec4 aB;attribute vec2 aZ;varying vec2 vP;varying float vB,vS;void main(){vP=position.xy;vS=aZ.y;float D=mix(1.35,.75,step(aZ.x,20.));vB=(uB-aB.w)/D;float b=max(uB-aB.w,0.);vec4 c=viewMatrix*vec4(aB.xyz+vec3(0.,b*3.,0.),1.);c.xy+=vP*aZ.x*(.13+.87*(1.-exp(-b*mix(4.4,8.,step(aZ.x,20.)))))*step(0.,vB)*step(vB,1.);gl_Position=projectionMatrix*c;}`,
+      `varying vec2 vP;varying float vB,vS;void main(){float b=vB;if(b<=0.||b>1.)discard;float r=length(vP),an=atan(vP.y,vP.x),k=b;vec2 q=vP*(2.8-1.1*k)+vS;float n=fbm(q*1.6+fbm(q*2.1-b*1.6)*1.5+vec2(0.,-b*.8)),n2=fbm(q*4.2+n*2.+b);float d=n*.98+.42-r*1.08-k*.92+n2*.26;float body=smoothstep(.0,.30,d),rim=smoothstep(.28,.02,d)*smoothstep(-.03,.05,d);
+        float hot=exp(-b*21.),die=1.-smoothstep(.45,1.,b);vec3 c=vec3(.21,.045,.85)*body*(.06+.95*n2*n2)*die*1.25+vec3(.70,.38,1.)*rim*die*.55+vec3(1.,.90,1.)*(exp(-r*r*(6.+b*40.))*hot*4.2+smoothstep(.40,.70,d)*(1.-smoothstep(.02,.24,b))*.50)+vec3(1.,.42,.70)*smoothstep(.30,.60,d)*n2*(1.-smoothstep(.15,.65,b))*.30;
+        float ray=pow(noise(vec2(an*5.,3.+vS)),4.)*3.5+pow(noise(vec2(an*17.,9.+vS)),6.)*4.;c+=vec3(.66,.40,1.)*ray*exp(-r*2.)*hot*1.6;gl_FragColor=vec4(c*smoothstep(1.,.72,r),1.);}`, 10);
+
+    /* 7b. 通天光柱与横贯画面的十字光 */
+    mk('pillar', strip(24, 1, { aS: new Float32Array(4) }), SIDE + `varying float vK,vY;void main(){vK=position.x;vY=position.y;float b=max(uB,0.),w=(5.2*smoothstep(0.,.07,b)*(1.-smoothstep(.12,.85,b))+.25)*step(0.,uB);vec3 p=vec3(uC.x,vK*74.,uC.z);p+=sideOf(uC,uC+vec3(0.,1.,0.))*vY*w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      `varying float vK,vY;void main(){if(uB<0.||uB>.95)discard;float y=abs(vY),n=noise(vec2(vY*5.,vK*16.-uB*34.))*.6+noise(vec2(vY*13.,vK*40.-uB*70.))*.4;float up=smoothstep(uB*9.+.12,uB*9.-.05,vK);vec3 c=vec3(.34,.09,1.)*(exp(-y*3.4)*(1.-y))*(.35+.9*n)+vec3(1.,.90,1.)*smoothstep(.30,.04,y+(n-.5)*.16)*1.7;gl_FragColor=vec4(c*up*(1.-smoothstep(.40,.92,uB))*(1.-.6*vK),1.);}`, 9);
+    mk('cross', quad, `varying vec2 vP;void main(){vP=position.xy;vec4 c=viewMatrix*vec4(uC,1.);c.xy+=vP*vec2(64.,7.);gl_Position=projectionMatrix*c;}`, `varying vec2 vP;void main(){if(uB<0.||uB>.6)discard;float y=abs(vP.y),x=abs(vP.x),h=exp(-uB*6.);gl_FragColor=vec4((vec3(.50,.20,1.)*exp(-y*13.)*.55+vec3(1.,.92,1.)*exp(-y*70.)*2.)*pow(1.-x,1.8)*h*smoothstep(0.,.02,uB),1.);}`, 11);
 
     /* 8. 冲击波：一层球壳扩散出来，穿过镜头 */
     mk('shell', new THREE.SphereGeometry(1, 72, 48), `varying vec3 vN,vW,vO;void main(){float R=max(uB,0.)*${(VioletRain.V).toFixed(1)}+2.;vO=position;vW=uC+position*R;vN=position;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-      `varying vec3 vN,vW,vO;void main(){if(uB<0.||uB>.85||vW.y<0.)discard;vec3 v=normalize(cameraPosition-vW);float f=1.-abs(dot(v,normalize(vN)));vec2 g=vec2(vO.x*2.+vO.z*1.4,vO.y*2.4-vO.z)*2.2;float n=fbm(g+uB*1.5);float e=pow(f,6.)*.85+pow(f,2.)*.05*n+pow(1.-abs(2.*n-1.),14.)*.22*f;gl_FragColor=vec4(mix(vec3(.40,.12,1.),vec3(.95,.86,1.),pow(f,9.))*e*(1.-smoothstep(.30,.85,uB)),1.);}`, 9);
+      `varying vec3 vN,vW,vO;void main(){if(uB<0.||uB>.85||vW.y<0.)discard;vec3 v=normalize(cameraPosition-vW);float f=1.-abs(dot(v,normalize(vN)));vec2 g=vec2(vO.x*2.+vO.z*1.4,vO.y*2.4-vO.z)*2.2;float n=fbm(g+uB*1.5);float e=pow(f,6.)*1.25+pow(f,2.)*.05*n+pow(1.-abs(2.*n-1.),14.)*.22*f;gl_FragColor=vec4(mix(vec3(.40,.12,1.),vec3(.95,.86,1.),pow(f,9.))*e*(1.-smoothstep(.30,.85,uB)),1.);}`, 9);
 
     /* 9. 炸飞的雨针 */
-    const N9 = 900, S9 = new Float32Array(N9 * 4); for (let i = 0; i < N9; i++) { const y = rnd(-.45, 1), a = rnd(6.283), q = Math.sqrt(1 - y * y); S9.set([Math.cos(a) * q, y, Math.sin(a) * q, Math.random()], i * 4); }
-    mk('needle', strip(1, N9, { aS: S9 }), SIDE + `attribute vec4 aS;varying float vK,vY,vA,vS;void main(){float b=max(uB,0.),v=38.+95.*aS.w*aS.w,e=(1.-exp(-b*2.6))/2.6,d=v*e+2.,L=min(d-1.,v*.075*exp(-b*1.6)+.25);vK=position.x;vY=position.y;vS=aS.w;vec3 g=vec3(0.,-7.*b*b,0.);vec3 a=uC+aS.xyz*(d-L)+g,c=uC+aS.xyz*d+g;vec3 p=mix(a,c,vK);float D=distance(p,cameraPosition);vA=step(0.,uB)*(1.-smoothstep(.35+.5*aS.w,.75+.7*aS.w,b))*step(.02,p.y)*smoothstep(1.2,4.,D);p+=sideOf(a,c)*position.y*(D*.0016+.004)*step(.001,vA);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    const N9 = 1500, S9 = new Float32Array(N9 * 4); for (let i = 0; i < N9; i++) { const y = rnd(-.45, 1), a = rnd(6.283), q = Math.sqrt(1 - y * y); S9.set([Math.cos(a) * q, y, Math.sin(a) * q, Math.random()], i * 4); }
+    mk('needle', strip(1, N9, { aS: S9 }), SIDE + `attribute vec4 aS;varying float vK,vY,vA,vS;void main(){float b=max(uB,0.),v=44.+130.*aS.w*aS.w,e=(1.-exp(-b*2.6))/2.6,d=v*e+2.,L=min(d-1.,v*.075*exp(-b*1.6)+.25);vK=position.x;vY=position.y;vS=aS.w;vec3 g=vec3(0.,-7.*b*b,0.);vec3 a=uC+aS.xyz*(d-L)+g,c=uC+aS.xyz*d+g;vec3 p=mix(a,c,vK);float D=distance(p,cameraPosition);vA=step(0.,uB)*(1.-smoothstep(.35+.5*aS.w,.75+.7*aS.w,b))*step(.02,p.y)*smoothstep(1.2,4.,D);p+=sideOf(a,c)*position.y*(D*.0016+.004)*step(.001,vA);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       `varying float vK,vY,vA,vS;void main(){if(vA<=.001)discard;float a=pow(1.-abs(vY),1.2)*pow(vK,1.8);gl_FragColor=vec4(mix(vec3(.42,.13,1.),vec3(1.,.90,1.),smoothstep(.6,1.,vK)*.85)*a*vA*(.6+1.2*vS),1.);}`, 9);
 
-    /* 10. 余韵：碎成的紫雨慢慢落回地面 */
+    /* 10. 余韵：碎成的紫色雨丝慢慢落回地面 */
     const N10 = 700, S10 = new Float32Array(N10 * 4); for (let i = 0; i < N10; i++) { const z = -2.5 - Math.pow(Math.random(), 1.15) * 50; S10.set([rnd(-1, 1) * (5 + -z * .32), z, Math.random(), Math.random()], i * 4); }
     mk('fall', strip(1, N10, { aS: S10 }), SIDE + `attribute vec4 aS;varying float vK,vY,vA;void main(){vK=position.x;vY=position.y;float t=uB-.38-aS.z*.45,H=17.,v=13.+7.*aS.w,y=H-max(t,0.)*v-aS.w*5.,L=.5+1.1*aS.w;vA=step(0.,t)*step(.0,y)*(1.-smoothstep(1.25,1.95,uB))*smoothstep(H,H-6.,y);vec3 a=vec3(aS.x,max(y,.02),aS.y),b=a+vec3(0.,L,0.);vec3 p=mix(a,b,vK);float D=distance(p,cameraPosition);p+=sideOf(a,b)*position.y*(D*.0011+.003)*step(.001,vA);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       `varying float vK,vY,vA;void main(){if(vA<=.001)discard;gl_FragColor=vec4(mix(vec3(.38,.12,1.),vec3(.96,.88,1.),exp(-vK*6.))*pow(1.-abs(vY),1.2)*vA*(exp(-vK*6.)*1.7+pow(1.-vK,1.6)*.45),1.);}`, 8);
   }
-  static size(t) { const T1 = VioletRain.T1; return 6.2 * Math.pow(smooth(.10, 1.18, t), .85) * (1 - .46 * smooth(T1 - .20, T1 - .02, t)) * (1 + .018 * Math.sin(t * 31) * smooth(.6, 1.2, t)); }
+  static size(t) { const T1 = VioletRain.T1; return 6.2 * Math.pow(smooth(.10, 1.18, t), .85) * (1 - .30 * smooth(T1 - .42, T1 - .2, t)) * (1 - .86 * smooth(T1 - .18, T1 - .03, t)) * (1 + .018 * Math.sin(t * 31) * smooth(.6, 1.2, t)); }
   start() { this.u.uT.value = 0; this.u.uB.value = -9; for (const k in this.m) this.m[k].visible = true; }
   // 冲击波到达某点的时刻
   reach(p) { return VioletRain.T1 + Math.max(0, Math.hypot(p.x - this.C.x, p.z - this.C.z) - 3) / VioletRain.V; }
   tick(t, tip) {
     const T1 = VioletRain.T1, u = this.u, b = t - T1, m = this.m; u.uT.value = t; u.uB.value = b < 0 ? -1 : b; u.uK.value = smooth(.45, T1, t); u.uR.value = Math.max(.001, VioletRain.size(Math.min(t, T1))); if (tip) u.uTip.value.copy(tip);
-    m.suck.visible = m.thread.visible = m.ball.visible = m.halo.visible = b < 0; m.fire.visible = b >= 0 && b < 1; m.shell.visible = b >= 0 && b < .85; m.needle.visible = b >= 0 && b < 1.5; m.rings.visible = b < .42; m.floor.visible = b < 1.5; m.fall.visible = b > .3 && b < 2;
+    m.suck.visible = m.thread.visible = m.ball.visible = m.halo.visible = b < 0; m.fire.visible = b >= 0 && b < 1.36; m.pillar.visible = b >= 0 && b < .95; m.cross.visible = b >= 0 && b < .6; m.shell.visible = b >= 0 && b < .85; m.needle.visible = b >= 0 && b < 1.5; m.rings.visible = b < .42; m.floor.visible = b < 2; m.fall.visible = b > .3 && b < 2;
   }
   stop() { this.u.uT.value = this.u.uB.value = -9; for (const k in this.m) this.m[k].visible = false; }
 }

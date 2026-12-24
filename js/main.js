@@ -67,9 +67,20 @@ class Game {
   }
   mute() { const on = this.sfx.toggle(); $('mute').classList.toggle('off', !on); $('mute').setAttribute('aria-label', on ? '静音' : '打开声音'); }
   pause() { if (this.mode === 'play') { this.mode = 'pause'; UI.show('paused'); } else if (this.mode === 'pause') { UI.hide(); this.mode = 'play'; } }
-  begin(input) { this.input = input; document.body.dataset.input = input; this.city.skip = Math.max(input === 'cam' ? 2 : 1, this.q ? this.city.skip : 1); this.size();
+  begin(input) { this.dm = null; document.body.classList.remove('demo'); this.input = input; document.body.dataset.input = input; this.city.skip = Math.max(input === 'cam' ? 2 : 1, this.q ? this.city.skip : 1); this.size();
     this.reset(); this.hard = 1; this.sfx.init(); this.mode = 'play'; G.uDawn.value = 0; this.next(); }
 
+  /* ---- 标题画面：雨里站着几只僵尸；点车窗可以看招式演示 ---- */
+  crowd() { this.foes.forEach(f => f.remove()); this.foes = []; for (const [k, x, z] of [['jelly', 2.3, -10.5], ['jelly', -2.4, -17], ['jelly', 5.6, -18.5], ['jelly', 1.1, -24], ['jelly', 8.6, -27], ['jelly', -6.8, -26], ['crow', 4.2, -31]]) { const f = new FOES[k](this, k, x, z, 1); f.born = 9; f.idle(.02); this.foes.push(f); } }
+  demo(k) {
+    if (this.mode !== 'title' || this.dm || !this.warmed) return; this.sfx.init(); this.violet = this.still = this.lamp = 100; if (this.foes.length < 5) this.crowd(); this.dm = { k, t: 0 }; document.body.classList.add('demo');
+  }
+  endDemo() { if (!this.dm) return; this.dm = null; document.body.classList.remove('demo'); this.reset(); this.sfx.beam('R', -1); this.sfx.gather('R', -1); if (this.mode === 'title') this.crowd(); }
+  stepDemo(raw) {
+    const d = this.dm, old = d.t; d.t += raw; if (old < .45 && d.t >= .45) { if (d.k === 'violet') this.castViolet('R'); else if (d.k === 'domain') this.castDomain('L'); else if (d.k === 'temple') this.castTemple('R'); }
+    if (d.k === 'neon') { const A = this.aim.R, T = this.foes[1]; if (!d.x && T) { const v = T.center().project(this.cam); d.x = v.x * .5 + .5; d.y = .5 - v.y * .5; } if (A.beam > 0) { d.b = 1; d.x += raw * .13; } }
+    const busy = this.ult || this.dom || this.tem || d.k === 'neon' && (!d.b || this.aim.R.beam > 0); if (d.t > 1 && !busy && (d.o = (d.o || 0) + raw) > .7 || d.t > 14) this.endDemo();
+  }
   /* ---- 场次 ---- */
   next() {
     this.night++; const N = NIGHTS[this.night]; if (!N) return this.win(); if (this.night) this.hp = Math.min(5, this.hp + 1); this.q0 = []; this.nt = -3.6;
@@ -85,7 +96,7 @@ class Game {
   struck(n) {
     if (this.inv > 0 || this.mode !== 'play') return; this.hp -= n; this.inv = 1.3; this.hurtK = 1; this.shake = .5; this.combo = 0; this.sfx.hurt(); this.hud(true); if (this.hp <= 0) this.lose();
   }
-  gain(v, s) { this.violet = Math.min(100, this.violet + v); this.still = Math.min(100, this.still + s); this.lamp = Math.min(100, this.lamp + s); for (const [k, n] of [['violet', '紫雨'], ['still', '归墟'], ['lamp', '无灯寺']]) if (this[k] >= 100 && !this.wasReady[k]) { this.wasReady[k] = 1; this.sfx.ready(k === 'still'); this.say(k === 'lamp' ? (this.input === 'cam' ? '无灯寺就绪：握拳' : '无灯寺就绪：按 R') : k === 'violet' ? (this.input === 'cam' ? '紫雨就绪：右手食指中指交叉' : '紫雨就绪：按 E') : (this.input === 'cam' ? '归墟就绪：左手食指中指交叉' : '归墟就绪：按 Q')); } }
+  gain(v, s) { this.violet = Math.min(100, this.violet + v); this.still = Math.min(100, this.still + s); this.lamp = Math.min(100, this.lamp + s); for (const [k, n] of [['violet', '紫曜'], ['still', '归墟'], ['lamp', '无灯寺']]) if (this[k] >= 100 && !this.wasReady[k]) { this.wasReady[k] = 1; this.sfx.ready(k === 'still'); this.say(k === 'lamp' ? (this.input === 'cam' ? '无灯寺就绪：握拳' : '无灯寺就绪：按 R') : k === 'violet' ? (this.input === 'cam' ? '紫曜就绪：右手食指中指交叉' : '紫曜就绪：按 E') : (this.input === 'cam' ? '归墟就绪：左手食指中指交叉' : '归墟就绪：按 Q')); } }
   killed(f, p) {
     this.kills++; this.combo++; this.comboT = 3.2; this.maxCombo = Math.max(this.maxCombo, this.combo); const add = Math.round(f.score * (1 + Math.min(20, this.combo - 1) * .1)); this.score += add; if (!this.ult) this.gain(f.big ? 30 : 10, f.big ? 30 : 10); if (!this.tem) { this.sfx.smash(f.big ? 1.3 : 1, f.type, p.x / 10); if (this.combo > 1) this.sfx.combo(this.combo); } this.shake = Math.max(this.shake, this.ult ? .2 : f.big ? .5 : .1); this.pop(p, '+' + add); const vr = this.ult && this.ult.t >= 1.5 || this.tem; if (!vr) { this.fx.puff(p, this.dom ? '#d8d8d8' : '#8a200c', f.big ? 3.4 : 1.7, 1.3); this.shock(p, f.big ? .045 : .014); } if (f.big && !vr) for (let i = 0; i < 8; i++) this.fx.arc(p, p.clone().add(V3(rnd(-5, 5), rnd(-2, 5), rnd(-3, 3))), '#ffb060', .05, .2, 3);
     if (f.boss) { this.foes.forEach(o => o !== f && !o.dead && o.die()); this.q0 = []; this.shots.forEach(s => this.scene.remove(s.m)); this.shots = []; this.bossF = null; }
@@ -95,8 +106,8 @@ class Game {
   finish(w) { const nb = this.score > this.best; if (nb) { this.best = this.score; try { localStorage.setItem('last-train-best', this.best); } catch (e) { } } this.won = w; setTimeout(() => UI.end(w, this, nb), w ? 2600 : 1100); }
 
   /* ---- 技能 ---- */
-  castViolet(h) { // 紫雨：雨聚成巨大的紫色球，1.5 秒后炸开
-    if (this.ult || this.tem || this.dom && this.dom.t < 1) return; if (this.violet < 100) return this.denied('violet'); this.violet = 0; this.wasReady.violet = 0; this.ult = { t: 0, h, hit: new Set() }; this.sfx.charge(); this.title('紫雨', '全图清空', 'v');
+  castViolet(h) { // 紫曜：雨聚成巨大的紫色球，1.5 秒后炸开
+    if (this.ult || this.tem || this.dom && this.dom.t < 1) return; if (this.violet < 100) return this.denied('violet'); this.violet = 0; this.wasReady.violet = 0; this.ult = { t: 0, h, hit: new Set() }; this.sfx.charge(); this.title('紫曜', '万雨归一，一瞬俱灭', 'v');
   }
   castDomain(h) { // 归墟
     if (this.dom || this.tem || this.ult && this.ult.t < 2.4) return; if (this.still < 100) return this.denied('still'); this.still = 0; this.wasReady.still = 0; this.dom = { t: 0, h }; this.sfx.domain(); setTimeout(() => this.title('归墟', '天汉之流，莫不注之', 'd'), 900);
@@ -123,25 +134,29 @@ class Game {
     F.uCu.value.set(-.2, .022 * smooth(TG, TG + .05, t) * (1 - smooth(TG + .40, TG + .62, t)), smooth(TG - .06, TG - .03, t) * (1 - smooth(TG + .12, TG + .5, t)), clamp((t - TG + .06) / .07));
     if (t > 4.2) { G.uGloom.value = G.uDrain.value = G.uBlack.value = G.uFreeze.value = F.uGl.value = 0; F.uCu.value.set(-.2, 0, 0, 0); T.stop(); this.tem = null; }
   }
-  stepUlt(raw) { // 紫雨：雨聚成球（1.5 秒）→ 一缩 → 炸开 → 冲击波扫过整条街 → 余雨
-    const u = this.ult; if (!u) return; const old = u.t, R = this.rainV, T1 = VioletRain.T1, C = R.C; if (!u.on) { u.on = 1; R.start(); } u.t += raw; const t = u.t, b = t - T1, at = x => old < x && t >= x, tip = b < .05 ? this.hv[u.h].tip() : null; R.tick(t, tip);
-    G.uDrain.value = smooth(0, .5, t) * (1 - smooth(T1 + .5, T1 + 1.8, t)); G.uViolet.value = b < 0 ? .5 * smooth(.2, 1.35, t) : .75 * Math.exp(-b * 3.5) + .30 * (1 - smooth(.4, 1.9, b)); this.fu.uV.value = .82 * smooth(0, .6, t) * (1 - smooth(T1 + .55, T1 + 1.85, t)); if (t < T1 + .3 && !this.dom) G.uFreeze.value = smooth(0, .35, t) * (1 - smooth(T1, T1 + .25, t));
+  stepUlt(raw) { // 紫曜：雨聚成球（1.5 秒）→ 一缩 → 炸开 → 冲击波扫过整条街 → 余雨
+    const u = this.ult; if (!u) return; const old = u.t, R = this.rainV, T1 = VioletRain.T1, C = R.C; if (!u.on) { u.on = 1; R.start(); } { const q = u.t - T1; u.t += raw * (q > .02 && q < .26 ? .40 : 1); } const t = u.t, b = t - T1, at = x => old < x && t >= x, tip = b < .05 ? this.hv[u.h].tip() : null; R.tick(t, tip);
+    G.uDrain.value = smooth(0, .5, t) * (1 - smooth(T1 + .5, T1 + 1.8, t)); G.uViolet.value = b < 0 ? .5 * smooth(.2, 1.35, t) : .75 * Math.exp(-b * 3.5) + .30 * (1 - smooth(.4, 1.9, b)); this.fu.uV.value = .82 * smooth(0, .6, t) * (1 - smooth(T1 + .55, T1 + 1.85, t)); G.uBlack.value = .92 * smooth(T1 - .15, T1 - .05, t) * (1 - smooth(T1, T1 + .015, t)); if (t < T1 + .3 && !this.dom) G.uFreeze.value = smooth(0, .35, t) * (1 - smooth(T1, T1 + .25, t));
     if (b < 0) {
       const k = smooth(.2, T1, t); this.fx.light(C.clone().add(V3(0, -4, 3)), .10 * k, .03 * k, .34 * k); this.shake = Math.max(this.shake, .10 + .36 * k * k);
       if (t > .35 && (u.z = (u.z || 0) - raw) < 0) { u.z = .13 - .09 * k; const r = VioletRain.size(t), a = rnd(6.283), p = C.clone().add(V3(Math.cos(a) * r, Math.sin(a) * r, 1)); this.fx.arc(p, p.clone().add(V3(Math.cos(a) * rnd(2, 9), Math.sin(a) * rnd(1, 6) - 1.5, rnd(-4, 5))), Math.random() < .3 ? '#e6d2ff' : '#7a35ff', .03 + .03 * k, .16, 6); } // 球面往外甩电弧
     }
     if (at(T1)) { // 炸！
-      this.sfx.nova(); this.stop = .07; this.shake = 1.05; this.kf = 13; this.hv[u.h].kick = 1; this.shock(C, .11); u.foes = this.foes.filter(f => !f.dead); u.foes.forEach(f => { f.held = 1; f.vt = R.reach(f.g.position); });
-      const A = this.vA || (this.vA = ['#7a35ff', '#b98aff', '#f0e2ff'].map(c => new THREE.Color(c))); for (let i = 0; i < 220; i++) { const d = V3(rnd(-1, 1), rnd(-.5, 1), rnd(-1, 1)).normalize(); this.fx.spark(C.clone().addScaledVector(d, 2), d.multiplyScalar(rnd(12, 46)), A[i % 3], rnd(.05, .16), rnd(.6, 1.7), 1.6, 5); }
-      if (!this.reduced) $('whiteout').animate([{ opacity: .5, background: '#e9d8ff' }, { opacity: 0, background: '#8a4dff' }], { duration: 230, easing: 'ease-out' });
+      this.sfx.nova(); this.stop = .08; this.shake = 1.5; this.kf = 22; this.hv[u.h].kick = 1; this.shock(C, .15); u.foes = this.foes.filter(f => !f.dead); u.foes.forEach(f => { f.held = 1; f.vt = R.reach(f.g.position); });
+      const A = this.vA || (this.vA = ['#7a35ff', '#b98aff', '#f0e2ff'].map(c => new THREE.Color(c))); for (let i = 0; i < 420; i++) { const d = V3(rnd(-1, 1), rnd(-.5, 1), rnd(-1, 1)).normalize(); this.fx.spark(C.clone().addScaledVector(d, 2), d.multiplyScalar(rnd(14, 64)), A[i % 3], rnd(.05, .20), rnd(.7, 2.2), 1.5, 6); }
+      this.fx.shards(V3(C.x, .6, C.z), ['#33383a', '#474c4d', '#23282a', '#5a4a78'], 190, 25, false, 4); // 柏油路面被整块掀起来
+      for (let i = 0; i < 9; i++) { const a = rnd(6.283), L = rnd(12, 26); this.fx.arc(C.clone(), C.clone().add(V3(Math.cos(a) * L, Math.sin(a) * L * .6, rnd(-6, 10))), i % 3 ? '#8a4dff' : '#f0e2ff', .10, .16, 2.2); }
+      if (!this.reduced) $('whiteout').animate([{ opacity: .85, background: '#f3eaff' }, { opacity: .35, background: '#b98aff', offset: .4 }, { opacity: 0, background: '#8a4dff' }], { duration: 420, easing: 'ease-out' });
     }
     if (b >= 0) {
-      this.fx.light(C, .13 * Math.exp(-b * 3.5), .045 * Math.exp(-b * 3.5), .40 * Math.exp(-b * 3.5)); if (b < .7) this.shake = Math.max(this.shake, .55 * (1 - b / .7));
-      if (at(T1 + .30)) { this.shake = .8; this.shock(V3(0, 3, -9), .08); } // 冲击波穿过镜头
-      for (const f of u.foes) { if (f.dead || t < f.vt) continue; const c = f.center(), d = c.clone().sub(C).setY(0).normalize(); f.u.uVio.value = 1; f.fv = d.multiplyScalar(f.boss ? 9 : f.big ? 13 : rnd(17, 25)).add(V3(0, f.boss ? 4 : rnd(5, 10), 0)); f.fs = rnd(-7, 7) * (f.big ? .3 : 1); this.fx.ascend(c, f.r, f.big ? 90 : 34); f.wipe(c); } // 全部掀飞，在半空化成灰
+      this.fx.light(C, .13 * Math.exp(-b * 3.5), .045 * Math.exp(-b * 3.5), .40 * Math.exp(-b * 3.5)); if (b < 1.1) this.shake = Math.max(this.shake, .85 * (1 - b / 1.1));
+      R.blasts.forEach((q, i) => { if (!u['q' + i] && b >= q[3]) { u['q' + i] = 1; const p = V3(q[0], q[1], q[2]); this.shake = Math.max(this.shake, .7); this.sfx.boom(q[0] / 14); this.fx.shards(p.clone().setY(.5), ['#33383a', '#474c4d', '#23282a'], 26, 13, false, 1.6); for (let k = 0; k < 26; k++) this.fx.spark(p, V3(rnd(-14, 14), rnd(2, 20), rnd(-8, 12)), this.vA[k % 3], rnd(.04, .12), rnd(.5, 1.3), 1.5, 9); } }); // 沿街连环爆
+      if (b > .05 && b < .7 && (u.gl = (u.gl || 0) - raw) < 0) { u.gl = .035; const z = C.z + b * VioletRain.V * .8, s = Math.random() < .5 ? -1 : 1; if (z < -2) this.fx.shards(V3(s * rnd(12, 14), rnd(3, 14), Math.min(z, -4)), ['#8f86b8', '#c9c0ea', '#565070'], 9, 9, false, 1.4); } // 冲击波经过，两边的玻璃一路碎过来
+      if (at(T1 + .30)) { this.shake = 1.1; this.kf = Math.max(this.kf, 9); this.shock(V3(0, 3, -9), .13); } // 冲击波穿过镜头
+      for (const f of u.foes) { if (f.dead || t < f.vt) continue; const c = f.center(), d = c.clone().sub(C).setY(0).normalize(); f.u.uVio.value = 1; f.fv = d.multiplyScalar(f.boss ? 9 : f.big ? 13 : rnd(24, 36)).add(V3(0, f.boss ? 6 : rnd(8, 15), 0)); f.fs = rnd(-7, 7) * (f.big ? .3 : 1); this.fx.ascend(c, f.r, f.big ? 90 : 34); f.wipe(c); } // 全部掀飞，在半空化成灰
       for (const o of [...this.shots]) if (t >= R.reach(o.m.position)) { this.fx.shards(o.m.position, ['#5d605c', '#4a4c49', '#33302c'], 14, 8, true); this.scene.remove(o.m); this.shots.splice(this.shots.indexOf(o), 1); }
     }
-    if (t > T1 + 2) { G.uViolet.value = G.uDrain.value = 0; if (!this.dom) G.uFreeze.value = 0; this.fu.uV.value = 0; this.ult = null; R.stop(); }
+    if (t > T1 + 2.2) { G.uBlack.value = G.uViolet.value = G.uDrain.value = 0; if (!this.dom) G.uFreeze.value = 0; this.fu.uV.value = 0; this.ult = null; R.stop(); }
   }
   stepDomain(raw) {
     const d = this.dom; if (!d) return; const old = d.t; d.t += raw; const E = 8.6, T0 = .85;
@@ -164,7 +179,7 @@ class Game {
   /* 赤霓：指住怪物就开始聚红光，聚满放出贯穿整条街的巨炮；期间换手势、放大招都会立刻收住 */
   neon(s, c, A, raw, play, mute) {
     const h = this.hv[s], pan = (c.x - .5) * 1.4, tip = (A.tip || (A.tip = V3())).copy(h.tip()), RED = this.rc || (this.rc = new THREE.Color('#ff2408')); A.beam = A.beam || 0; A.ch = A.ch || 0;
-    if (mute || this.mode === 'title') { A.beam = 0; A.ch = 0; A.lk = 0; }
+    if (mute || this.mode === 'title' && !this.dm) { A.beam = 0; A.ch = 0; A.lk = 0; }
     if (this.mode === 'end' && A.beam > .2) A.beam = .2;
     const pt = A.show && c.fire, was = A.ch;
     if (A.beam > 0) {
@@ -208,18 +223,18 @@ class Game {
   crush(o) { const i = this.shots.indexOf(o), p = o.m.position.clone(); if (i < 0) return; this.shots.splice(i, 1); this.scene.remove(o.m); this.fx.shards(p, ['#5d605c', '#4a4c49', '#33302c'], 22, 6); this.fx.puff(p, '#4a4a46', 1.6, 1.6); this.score += 50; this.gain(3, 3); }
   zap(o, tip, pan) { const p = o.m.position.clone(); for (let i = 0; i < 3; i++) this.fx.arc(tip, p, '#ff2a14', .016, .05, 5); this.fx.burst(p, '#ff2a0c', 14, 8); this.fx.light(p, .5, .03, .01); this.sfx.zap(pan); this.crush(o); } // 飞来的水泥块：指一下就烧碎，不用等蓄满
   controls(raw) {
-    const M = this.mouse, K = this.keys, S = self.Gesture.slots, play = this.mode === 'play';
+    const M = this.mouse, K = this.dm ? {} : this.keys, S = self.Gesture.slots, play = this.mode === 'play' || !!this.dm;
     for (const s of ['L', 'R']) {
-      let c; if (this.input === 'cam' && Gesture.live) { const q = S[s], f = q.now(); c = { on: q.seen, g: q.g, x: f.x, y: f.y, w: q.seen ? q.w : null, fire: q.g === 'point', px: q.seen && q.info && q.info.p ? Math.max(q.info.p[2], q.info.f > .35 ? q.info.f : 0) : 0 }; }
-      else { const g = K.KeyR && s === 'R' || this.tem && this.tem.h === s && this.tem.t < 1.7 ? 'fist' : K.KeyE && s === 'R' || this.ult && this.ult.h === s && this.ult.t < 1.9 ? 'cross' : K.KeyQ && s === 'L' || this.dom && this.dom.h === s && this.dom.t < 1.3 ? 'cross' : s === 'R' ? 'point' : 'none'; c = { on: s === 'R' ? this.mode !== 'title' : g !== 'none', g, x: M.x, y: M.y, fire: s === 'R' && g === 'point' && !!M.fire }; }
-      if (!play) c.fire = false; const A = this.aim[s]; A.t = null; A.x = c.x; A.y = c.y; // 放大招时赤霓不触发：紫雨、归墟、无灯寺进行中两只手都不聚光、不出激光；刚松开交叉的那只手也缓一下
+      let c; if (this.input === 'cam' && Gesture.live && !this.dm) { const q = S[s], f = q.now(); c = { on: q.seen, g: q.g, x: f.x, y: f.y, w: q.seen ? q.w : null, fire: q.g === 'point', px: q.seen && q.info && q.info.p ? Math.max(q.info.p[2], q.info.f > .35 ? q.info.f : 0) : 0 }; }
+      else { const g = K.KeyR && s === 'R' || this.tem && this.tem.h === s && this.tem.t < 1.7 ? 'fist' : K.KeyE && s === 'R' || this.ult && this.ult.h === s && this.ult.t < 1.9 ? 'cross' : K.KeyQ && s === 'L' || this.dom && this.dom.h === s && this.dom.t < 1.3 ? 'cross' : s === 'R' && (!this.dm || this.dm.k === 'neon') ? 'point' : 'none', D = this.dm; c = { on: D ? g !== 'none' : s === 'R' ? this.mode !== 'title' : g !== 'none', g, x: D && D.x || M.x, y: D && D.y || M.y, fire: s === 'R' && g === 'point' && (D ? D.t > .45 : !!M.fire) }; }
+      if (!play) c.fire = false; const A = this.aim[s]; A.t = null; A.x = c.x; A.y = c.y; // 放大招时赤霓不触发：紫曜、归墟、无灯寺进行中两只手都不聚光、不出激光；刚松开交叉的那只手也缓一下
       A.hush = c.g === 'cross' && c.on ? .35 : Math.max(0, (A.hush || 0) - raw); const mute = !!(this.ult || this.dom || this.tem) || A.hush > 0; A.show = play && c.on && c.g === 'point' && !mute;
       if (A.show) { A.t = this.pick(c.x, c.y, A.foe); A.foe = A.t && A.t.foe; if (A.foe) A.foe.fear = .3; }
       // 能量没满时保持交叉手势，一满就放
       if (play && c.g === 'cross' && c.on) { A.cr = (A.cr || 0) + raw; if (A.cr > (this.input === 'cam' ? .03 : .01) && !A.did) { s === 'R' ? this.castViolet('R') : this.castDomain('L'); if (s === 'R' ? this.ult : this.dom) A.did = 1; } } else { A.cr = 0; A.did = 0; }
       // 握拳：每次攥紧只放一次；没松开过就不会重复触发
       if (play && c.g === 'fist' && c.on) { A.fi = (A.fi || 0) + raw; if (A.fi > (this.input === 'cam' ? .14 : .01) && !A.fd) { A.fd = 1; this.castTemple(s); } } else { A.fi = 0; if (c.on) A.fd = 0; }
-      let col = c.g === 'fist' ? [.30, .37, .39] : A.beam > 0 && !mute ? [4.2, .5, .2] : c.g === 'point' && c.on ? (mute ? [0, 0, 0] : [.5 + 2.6 * (A.ch || 0), .07 + .30 * (A.ch || 0), .03 + .12 * (A.ch || 0)]) : c.g === 'cross' ? (s === 'R' ? [.42, .10, 1.05] : [.50, .50, .54]) : [0, 0, 0]; if (this.mode === 'title') col = [0, 0, 0];
+      let col = c.g === 'fist' ? [.30, .37, .39] : A.beam > 0 && !mute ? [4.2, .5, .2] : c.g === 'point' && c.on ? (mute ? [0, 0, 0] : [.5 + 2.6 * (A.ch || 0), .07 + .30 * (A.ch || 0), .03 + .12 * (A.ch || 0)]) : c.g === 'cross' ? (s === 'R' ? [.42, .10, 1.05] : [.50, .50, .54]) : [0, 0, 0]; if (this.mode === 'title' && !this.dm) col = [0, 0, 0];
       this.hv[s].update(raw, { ...c, target: A.t && A.t.p, pose: this.tem && this.tem.h === s ? 'fist' : 'cross' }, this.cam, col, this.castK(s));
 this.neon(s, c, A, raw, play, mute);
     }
@@ -246,7 +261,7 @@ this.neon(s, c, A, raw, play, mute);
     const sc = this.scene, seen = [], tmp = []; const show = o => o.traverse(c => { seen.push([c, c.visible]); c.visible = true; });
     for (const t in FOES) { const f = new FOES[t](this, t, 0, -12, 1); f.born = 9; tmp.push(f); if (t !== 'train') this.shrine.cleave(f, .4, this.cam); } const m1 = new THREE.Mesh(box(.1, .1, .1), solid(.95)); sc.add(m1); show(sc);
     try { const lay = this.cam.layers.mask; this.cam.layers.enableAll(); if (this.R.compileAsync) await Promise.race([this.R.compileAsync(sc, this.cam), new Promise(r => setTimeout(r, 9000))]); this.cam.layers.mask = lay; this.city.update(0); this.cp.render(.016); this.cp.render(.016); } catch (e) { console.warn('warm:', e); }
-    for (const [c, v] of seen) c.visible = v; sc.remove(m1); tmp.forEach(f => f.remove()); this.warmKeep = this.shrine.pieces; this.shrine.stop(); this.last = performance.now(); this.warmed = 1; $('stage').classList.add('ready');
+    for (const [c, v] of seen) c.visible = v; sc.remove(m1); tmp.forEach(f => f.remove()); this.warmKeep = this.shrine.pieces; this.shrine.stop(); this.last = performance.now(); this.warmed = 1; $('stage').classList.add('ready'); if (this.mode === 'title') this.crowd();
   }
   step(raw) {
     if (this.mode === 'pause') raw = 0; if (this.stop > 0) { this.stop -= raw; this.ts = .12; } this.t = (this.t || 0) + raw; const frozen = !!this.dom && this.dom.t < 8.6 || !!this.tem && this.tem.t < 3; const slow = this.ult && this.ult.t < 1.5 ? .22 : 1; this.ts += (slow - this.ts) * Math.min(1, raw * 14); const dt = raw * this.ts;
@@ -258,11 +273,12 @@ this.neon(s, c, A, raw, play, mute);
       if (!frozen) for (const s of [...this.shots]) { s.v.y += s.g * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += dt * 9; s.m.rotation.z += dt * 5; if (Math.random() < .5) this.fx.spark(s.m.position, V3(0, .3, 0), this.oc || (this.oc = new THREE.Color('#ff8a3a')), .06, .3, 1, 0); if (s.m.position.z > -1.3) { this.struck(1); this.scene.remove(s.m); this.shots.splice(this.shots.indexOf(s), 1); } }
       this.inv = Math.max(0, this.inv - dt); if (this.comboT > 0 && !frozen) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     }
+    else if (this.mode === 'title') { if (this.dm) this.stepDemo(raw); for (const f of this.foes) if (!f.gone && !f.held && !f.dead) frozen ? f.look(raw, 1) : f.idle(dt); this.foes = this.foes.filter(f => !f.gone); }
     if (this.bodies.length) this.bodies = this.bodies.filter(f => !f.ash(raw));
     this.torch(raw);
     if (this.won && this.mode === 'end') G.uDawn.value = Math.min(1, G.uDawn.value + raw * .3);
     this.fx.tick(dt, frozen, raw); this.fx.shadows(this.foes); this.city.update(this.t); this.sfx.heat = this.night / 4; this.sfx.tick(this.mode === 'play', frozen, raw);
-    this.hurtK = Math.max(0, (this.hurtK || 0) - raw * 1.5); this.fu.uHurt.value = this.hurtK; this.fu.uLow.value = this.mode === 'play' && this.hp === 1 ? 1 : 0; if (this.fu.uLow.value && this.t - (this.hbT || 0) > .95) { this.hbT = this.t; this.sfx.heart(); } this.fu.uT.value = this.t; this.shake = Math.max(0, this.shake - raw * 1.3); const s = this.reduced ? 0 : this.shake * this.shake * .4, a = this.t, lx = this.input === 'cam' ? 0 : (this.mouse.x - .5); this.cam.position.set(rnd(-s, s), 1.85 + Math.sin(a * 1.3) * .012 + rnd(-s, s), 0); this.cam.rotation.set(.055 + (this.mode === 'title' ? .06 : 0) - (this.input === 'cam' ? 0 : (this.mouse.y - .5) * .05), this.mode === 'title' ? Math.sin(a * .13) * .07 : -lx * .09, rnd(-s, s) * .1); this.cam.updateMatrixWorld(true);
+    this.hurtK = Math.max(0, (this.hurtK || 0) - raw * 1.5); this.fu.uHurt.value = this.hurtK; this.fu.uLow.value = this.mode === 'play' && this.hp === 1 ? 1 : 0; if (this.fu.uLow.value && this.t - (this.hbT || 0) > .95) { this.hbT = this.t; this.sfx.heart(); } this.fu.uT.value = this.t; this.shake = Math.max(0, this.shake - raw * 1.3); const s = this.reduced ? 0 : this.shake * this.shake * .4, a = this.t, lx = this.input === 'cam' ? 0 : (this.mouse.x - .5); this.cam.position.set(rnd(-s, s), 1.85 + Math.sin(a * 1.3) * .012 + rnd(-s, s), 0); this.px = lerp(this.px === undefined ? -.075 : this.px, this.mode === 'title' && !this.dm ? -.075 : .055, this.mode === 'title' ? 1 - Math.exp(-raw * 5) : 1); this.cam.rotation.set(this.px - (this.input === 'cam' ? 0 : (this.mouse.y - .5) * .05), this.mode === 'title' && !this.dm ? .05 + Math.sin(a * .13) * .05 : -lx * .09, rnd(-s, s) * .1); this.cam.updateMatrixWorld(true);
     this.stepLens(raw); this.neonDraw(raw);
     { const a = this.aim, k = Math.max(a.L.e || 0, a.R.e || 0, .6 * smooth(.2, 1, Math.max(a.L.ch || 0, a.R.ch || 0))); this.bloom.strength = lerp(lerp(.36, .26, this.fu.uD.value) - this.fu.uV.value * .27, .038, k); } this.hud();
   }
@@ -272,7 +288,7 @@ this.neon(s, c, A, raw, play, mute);
     this.tf = Math.max(0, (this.tf || 0) - raw); if (Math.random() < raw * .09) this.tf = rnd(.12, .5); const f = this.tf > 0 && Math.sin(this.tf * 90) > -.1 ? .18 : 1; G.uTor.value = lerp(G.uTor.value, f * (1 - .80 * G.uGloom.value) * (1 - .85 * this.fu.uD.value) * (1 - .55 * this.fu.uV.value) * (1 - G.uDawn.value), Math.min(1, raw * 40));
   }
   shock(p, s) { const v = p.clone().project(this.cam); if (v.z > 1) return; const a = this.fu.uS.value, i = this.shi = ((this.shi || 0) + 1) % 4; a[i].set(v.x * .5 + .5, v.y * .5 + .5, .01, s); a[i].s0 = s; }
-  stepLens(raw) { for (const a of this.fu.uS.value) if (a.w > 0) { a.z += raw * 1.25; a.w = a.s0 * Math.max(0, 1 - a.z / .85); } const g = this.fu.uG.value, u = this.ult, nb = this.aim.R.beam > 0 ? this.aim.R : this.aim.L.beam > 0 ? this.aim.L : null; if (nb && !this.q) { const v = nb.tip.clone().lerp(nb.b, .06).project(this.cam); g.set(v.x * .5 + .5, v.y * .5 + .5, .3 * (nb.p || 0)); } else if (u && u.t < 2.4) { const v = this.rainV.C.clone().project(this.cam), b = u.t - VioletRain.T1; g.set(v.x * .5 + .5, v.y * .5 + .5, b < 0 ? .10 * smooth(.3, 1.4, u.t) : .42 * Math.exp(-b * 5)); } else g.z = Math.max(0, g.z - raw * 3); const c = Math.max(this.castK('L'), this.castK('R')), f = (this.W / this.H < .8 ? 78 : 62) - c * 9 - (this.zoom || 0) + (this.kf = Math.max(0, (this.kf || 0) - raw * 20)); if (Math.abs(f - this.cam.fov) > .01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } }
+  stepLens(raw) { for (const a of this.fu.uS.value) if (a.w > 0) { a.z += raw * 1.25; a.w = a.s0 * Math.max(0, 1 - a.z / .85); } const g = this.fu.uG.value, u = this.ult, nb = this.aim.R.beam > 0 ? this.aim.R : this.aim.L.beam > 0 ? this.aim.L : null; if (nb && !this.q) { const v = nb.tip.clone().lerp(nb.b, .06).project(this.cam); g.set(v.x * .5 + .5, v.y * .5 + .5, .3 * (nb.p || 0)); } else if (u && u.t < 2.4) { const v = this.rainV.C.clone().project(this.cam), b = u.t - VioletRain.T1; g.set(v.x * .5 + .5, v.y * .5 + .5, b < 0 ? .10 * smooth(.3, 1.4, u.t) : .85 * Math.exp(-b * 4)); } else g.z = Math.max(0, g.z - raw * 3); const c = Math.max(this.castK('L'), this.castK('R')), f = (this.W / this.H < .8 ? 78 : 62) - c * 9 - (this.zoom || 0) + (this.kf = Math.max(0, (this.kf || 0) - raw * 20)); if (Math.abs(f - this.cam.fov) > .01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); } }
   /* ---- 界面 ---- */
   title(a, b, c) { const e = $('skill'); e.className = c; $('banner').classList.remove('go'); $('sk1').textContent = a; $('sk2').textContent = b; void e.offsetWidth; e.classList.add('go'); }
   banner(a, b, c) { $('bn2').textContent = b; $('bn3').textContent = c; const e = $('banner'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }

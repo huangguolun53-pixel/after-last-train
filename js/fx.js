@@ -1,4 +1,4 @@
-/* 特效：碎片、火花、霓虹弹道、冲击环、紫雨光柱、伞盾 */
+/* 特效：碎片、火花、霓虹弹道、冲击环、赤霓巨炮 */
 class FX {
   constructor(scene) {
     this.scene = scene;
@@ -34,16 +34,16 @@ class FX {
         // 沿光柱飞奔的等离子：用对数坐标，近处远处的纹理在画面上一样细
         float n1=noise(vec2(lx*2.1-t*9.5,y*2.6)),n2=noise(vec2(lx*4.6-t*21.,y*6.5+4.)),n=n1*.6+n2*.4;
         float e=ay+(n-.5)*.36,body=smoothstep(.66,.36,e),rim=smoothstep(.13,.0,abs(e-.57));
-        float w=.24+.10*uB+.014*sin(t*61.),core=smoothstep(w+.09,w*.5,ay+(n2-.5)*.12);
+        float w=.37+.10*uB+.014*sin(t*61.),core=smoothstep(w+.10,w*.55,ay+(n2-.5)*.12);
         float st=pow(noise(vec2(lx*2.2-t*13.,y*15.+n1*1.5)),4.);
         float hx=0.;for(int i=0;i<2;i++){float ph=lx*7.-t*24.+float(i)*3.1416,yy=sin(ph)*.70;hx+=smoothstep(.055,.0,abs(y-yy))*(.25+.75*smoothstep(-.3,.8,cos(ph)));}
         float vein=smoothstep(.62,.28,n2+.25*n1); // 光柱里的暗纹，撑出体积感
-        vec3 c=vec3(1.,.008,.003)*(exp(-ay*5.)*(1.-ay)*.010+body*(.006+.085*vein*vein*vein))+vec3(1.,.030,.010)*(rim*rim*.10+st*body*1.9+hx*.55)+vec3(1.,.03,.012)*core*(1.25+.8*uB)+vec3(1.,.42,.32)*smoothstep(w*.42,w*.02,ay+(n1-.5)*.10)*(4.4+4.*uB)+vec3(1.,.03,.012)*exp(-ay*ay*18.)*.26;
-        gl_FragColor=vec4(c*uI*smoothstep(0.,.0016,vU.x),1.);}`, 9);
+        vec3 c=vec3(1.,.008,.003)*(exp(-ay*5.)*(1.-ay)*.010+body*(.006+.085*vein*vein*vein))+vec3(1.,.030,.010)*(rim*rim*.10+st*body*1.9+hx*.55)+vec3(1.,.03,.012)*core*(1.25+.8*uB)+vec3(1.,.42,.32)*smoothstep(w*.50,w*.10,ay+(n1-.5)*.10)*(3.8+4.5*uB)+vec3(1.,.014,.004)*pow(max(0.,1.-pow(max(e,0.)/.50,2.)),1.2)*(.16+.62*n1*n1)+vec3(1.,.03,.012)*exp(-ay*ay*9.)*.24;
+        gl_FragColor=vec4(c*uI*smoothstep(0.,.0006,vU.x),1.);}`, 9);
       const hit = mk(new THREE.PlaneGeometry(2, 2), V0, `/*KEEPCOLOR*/uniform float uI,uB;varying vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p),a=atan(p.y,p.x),t=uTime;
         float n=noise(vec2(a*2.5,t*11.))*.5+noise(vec2(a*7.,t*17.+5.))*.5,e=r+(n-.5)*.13;
         float ray=pow(noise(vec2(a*4.+t*2.,t*8.)),3.)*1.7*smoothstep(1.,.12,r)/(r*3.+.35);float f=fract(t*2.6),rg=exp(-abs(r-.22-f*.7)*30.)*(1.-f);
-        vec3 c=vec3(1.,.012,.005)*(smoothstep(.46,.22,e)*.10+exp(-r*6.5)*.06+ray*.26+rg*.08)+vec3(1.,.40,.30)*smoothstep(.22,.05,e)*(5.+3.*uB);gl_FragColor=vec4(c*uI*smoothstep(1.,.5,r),1.);}`, 10);
+        vec3 c=vec3(1.,.012,.005)*(smoothstep(.46,.22,e)*.10+exp(-r*6.5)*.06+ray*.26+rg*.08)+vec3(1.,.40,.30)*smoothstep(.25,.05,e)*(3.6+3.*uB)+vec3(1.,.014,.004)*pow(max(0.,1.-e/.55),1.5)*.40;gl_FragColor=vec4(c*uI*smoothstep(1.,.5,r),1.);}`, 10);
       const orb = mk(new THREE.PlaneGeometry(2, 2), V0, `/*KEEPCOLOR*/uniform float uC,uB,uI;varying vec2 vU;void main(){vec2 p=vU*2.-1.;float r=length(p)+1e-4,a=atan(p.y,p.x),t=uTime,l=log(r);
         // 光丝一边旋转一边往里收
         float s1=noise(vec2(a*1.9+l*2.6+t*3.2,l*3.+t*6.5)),s2=noise(vec2(a*5.1-l*3.4-t*4.,l*7.+t*11.+3.)),arm=pow(s1,3.)*1.9+pow(s2,5.)*2.2;
@@ -57,11 +57,11 @@ class FX {
       this.neon[k] = { u, beam, hit, orb, burn, coil, n, Q: [...Array(n)].map(() => V3()), W: new Float32Array(n), i: 0, c: 0, s: 0 };
     }
   }
-  static wide(D) { return D * (.150 + .40 * Math.exp(-Math.max(0, D - .9) / 2.4)) * smooth(.42, .95, D); } // 光柱半宽（含光晕），单位米
+  static wide(D) { return D * (.265 + .15 * Math.exp(-Math.max(0, D - .6) / 2.2)) * Math.sqrt(smooth(.34, 1.25, D)); } // 光柱半宽（含光晕），单位米：从指尖到街尾几乎一样粗的一整条
   /* 指尖聚能：c 是蓄力进度 0–1。快满时光团猛地一缩，再炸开 */
   gather(k, c, tip, raw) {
     const B = this.neon[k]; B.c = c > B.c ? c : Math.max(c, B.c - raw * 5); const v = Math.max(B.c, B.i); B.orb.visible = v > .004; B.u.uC.value = B.c; if (!B.orb.visible) return;
-    const D = tip.distanceTo(this.cam); B.orb.position.copy(tip); B.orb.lookAt(this.cam); B.orb.rotateZ(G.uTime.value * 1.7); B.orb.scale.setScalar(D * Math.max((.13 + .30 * Math.pow(B.c, 1.4)) * (1 - .62 * smooth(.93, 1, B.c)), B.i * (.30 + .04 * Math.sin(G.uTime.value * 71))) * (.94 + .06 * Math.sin(G.uTime.value * 47)));
+    const D = tip.distanceTo(this.cam); B.orb.position.copy(tip); B.orb.lookAt(this.cam); B.orb.rotateZ(G.uTime.value * 1.7); B.orb.scale.setScalar(D * Math.max((.16 + .42 * Math.pow(B.c, 1.4)) * (1 - .62 * smooth(.93, 1, B.c)), B.i * (.40 + .05 * Math.sin(G.uTime.value * 71))) * (.94 + .06 * Math.sin(G.uTime.value * 47)));
   }
   /* 巨炮：每帧跟着手指走。i 是强度包络，p 是刚放出那一下的膨胀 */
   mega(k, i, p, a, b, raw) {
@@ -71,9 +71,9 @@ class FX {
       const s = (Math.exp(5.4 * j / (B.n - 1)) - 1) / (Math.exp(5.4) - 1), q = B.Q[j].copy(a).addScaledVector(d, s), D = q.distanceTo(this.cam), W = B.W[j] = FX.wide(D) * (.10 + .90 * i) * (1 + .45 * p + .035 * Math.sin(t * 53 - D));
       w.crossVectors(d, v.copy(q).sub(this.cam)).normalize().multiplyScalar(W); P.setXYZ(j * 2, q.x - w.x, q.y - w.y, q.z - w.z); P.setXYZ(j * 2 + 1, q.x + w.x, q.y + w.y, q.z + w.z); U.setX(j * 2, s); U.setX(j * 2 + 1, s); AW.setX(j * 2, W); AW.setX(j * 2 + 1, W);
     } P.needsUpdate = U.needsUpdate = AW.needsUpdate = true;
-    B.hit.position.copy(b); B.hit.lookAt(this.cam); B.hit.rotateZ(t * 2); B.hit.scale.setScalar(B.W[B.n - 1] * (2.3 + .9 * p + .12 * Math.sin(t * 57)));
+    B.hit.position.copy(b); B.hit.lookAt(this.cam); B.hit.rotateZ(t * 2); B.hit.scale.setScalar(B.W[B.n - 1] * (1.95 + 1.1 * p + .10 * Math.sin(t * 57)));
     const M = this.mx, X = this.cX || (this.cX = V3(1, 1, 1)), E = this.cE || (this.cE = new THREE.Color()), F = this.cF || (this.cF = V3(0, 0, 1)), dn = d.clone().divideScalar(L), Z = this.qt.setFromUnitVectors(F, dn); for (let j = 0; j < 9; j++) { const f = (j / 9 + t * 1.15) % 1, s = .35 + 46 * f * f * f; q0.copy(a).addScaledVector(dn, s); const D = q0.distanceTo(this.cam); M.compose(q0, Z, X.setScalar(FX.wide(D) * .86 * (.2 + .8 * i))); B.coil.setMatrixAt(j, M); B.coil.setColorAt(j, E.setScalar(smooth(0, .12, f) * (1 - smooth(.7, 1, f)))); } B.coil.instanceMatrix.needsUpdate = B.coil.instanceColor.needsUpdate = true;
-    B.low = 1 - smooth(1.5, 6, a.y + d.y / L * 16); const gl = Math.hypot(d.x, d.z) * .8; B.burn.position.set(a.x + d.x * .4, .035, a.z + d.z * .4); B.burn.rotation.set(-Math.PI / 2, 0, Math.atan2(-d.x, -d.z)); B.burn.scale.set(4.2, gl, 1);
+    B.low = 1 - smooth(1.5, 6, a.y + d.y / L * 16); const gl = Math.hypot(d.x, d.z) * .8; B.burn.position.set(a.x + d.x * .4, .035, a.z + d.z * .4); B.burn.rotation.set(-Math.PI / 2, 0, Math.atan2(-d.x, -d.z)); B.burn.scale.set(7.5, gl, 1);
   }
   shards(p, pal, n, sp, vio, spread = .4) {
     const c = new THREE.Color(), o = this;

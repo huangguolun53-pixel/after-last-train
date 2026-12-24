@@ -44,6 +44,7 @@ class Sound {
     this.duck(1.7); this.tone(38, { to: 150, d: 1.44, type: 'sawtooth', v: .30, a: 1.0, lp: 260, lpTo: 4200, dist: 1 }); this.tone(57, { to: 231, d: 1.44, type: 'sawtooth', v: .15, a: 1.1, lp: 260, lpTo: 5200, rv: 1 }); this.noise({ f: 200, to: 6800, d: 1.44, a: 1.25, q: 1.1, v: .55, rv: 1 }); this.noise({ type: 'highpass', f: 2600, to: 9000, d: 1.42, a: 1.2, v: .16 }); this.tone(620, { to: 2480, d: 1.42, a: 1.2, v: .07, vib: 9, vd: .03, rv: 1 });
     for (let i = 0; i < 26; i++) { const k = i / 26; this.noise({ at: .1 + 1.28 * Math.pow(k, .6) + rnd(.03), f: rnd(2500, 8500), q: 8, d: .035, v: .06 + .12 * k, pan: rnd(-1, 1) }); } this.tone(30, { d: 1.45, a: .9, v: .7 });
   }
+  boom(pan) { this.tone(96, { to: 24, d: .8, v: .8, pan }); this.noise({ f: 2400, to: 130, d: .6, q: .5, v: .6, pan, rv: 1 }); this.tone(900, { to: 40, d: .4, type: 'sawtooth', v: .25, lp: 4000, lpTo: 200, dist: 1 }); }
   nova() { // 炸开：重低音 → 撕裂 → 冲击波 0.3 秒后从身边刮过去 → 余雨
     this.duck(2.4); this.tone(128, { to: 19, d: 2.3, v: 1 }); this.tone(64, { to: 24, d: 1.7, type: 'triangle', v: .9 }); this.tone(2600, { to: 42, d: 1.0, type: 'sawtooth', v: .65, lp: 9500, lpTo: 200, dist: 1 }); this.tone(1910, { to: 33, d: 1.3, type: 'sawtooth', v: .5, lp: 7000, lpTo: 160, dist: 1 }); this.noise({ type: 'highpass', f: 1800, d: .16, v: .9 }); this.noise({ f: 4200, to: 120, d: 1.7, q: .45, v: 1, rv: 1 }); this.thunder(.05, 1, -.6); this.thunder(.16, .9, .6);
     this.noise({ at: .24, f: 900, to: 5200, d: .16, a: .1, q: .7, v: .7 }); this.noise({ at: .32, f: 5200, to: 200, d: 1.0, q: .6, v: .8, rv: 1 }); this.tone(70, { at: .30, to: 26, d: .9, v: .9 });
@@ -98,6 +99,7 @@ class Sound {
   heart() { this.tone(62, { to: 40, d: .14, v: .55 }); this.tone(56, { at: .2, to: 36, d: .16, v: .42 }); }
   deny() { this.tone(196, { d: .1, type: 'square', v: .18, lp: 900 }); this.tone(147, { at: .1, d: .14, type: 'square', v: .18, lp: 900 }); }
   ready(k) { [0, 4, 7, 12].forEach((s, i) => this.tone((k ? 523 : 392) * Math.pow(2, s / 12), { at: i * .06, d: .6, type: 'triangle', v: .15, rv: 1 })); this.noise({ f: 6000, d: .4, a: .1, v: .05, rv: 1 }); }
+  train() { this.noise({ type: 'lowpass', f: 180, to: 900, d: 1.5, a: .5, v: .7, rv: 1 }); this.tone(58, { to: 190, d: 1.4, a: .5, type: 'sawtooth', v: .12, lp: 500, lpTo: 1400 }); for (let i = 0; i < 7; i++) for (const k of [0, .075]) this.noise({ at: .12 + 1.15 * Math.pow(i / 7, .62) + k, f: 700, to: 180, d: .07, q: 1.4, v: .55, pan: .6 - i * .2 }); } // 末班车开走
   horn() { this.roar(1.9, 0); for (const f of [146.8, 155.6, 207.7]) this.tone(f, { d: 2.4, a: .3, type: 'sawtooth', v: .10, lp: 900, rv: 1, vib: .8, vd: .01 }); }
   chime() { [330, 262, 294, 196].forEach((f, i) => { this.tone(f, { at: i * .42, to: f * .985, d: 1.7, type: 'triangle', v: .13, rv: 1, vib: 1.1, vd: .008 }); this.tone(f * 2.01, { at: i * .42, d: 1, v: .02, rv: 1 }); }); this.noise({ f: 1600, d: 2, a: .2, q: .4, v: .03, rv: 1 }); } // 走音的车站提示音
   click() { this.tone(880, { to: 1320, d: .09, type: 'triangle', v: .34 }); this.noise({ type: 'highpass', f: 5000, d: .03, v: .3 }); }

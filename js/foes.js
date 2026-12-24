@@ -42,7 +42,7 @@ class Foe {
     if (Math.random() < dt * 40) { const p = this.center(), C = this.bk === 'v' ? (Foe.V || (Foe.V = new THREE.Color('#7a3cff'))) : (Foe.E || (Foe.E = new THREE.Color('#ff5a1c'))); this.game.fx.spark(p.add(V3(rnd(-.5, .5) * this.s, rnd(-.9, .5) * this.s, rnd(-.3, .3) * this.s)), V3(rnd(-.4, .4), rnd(.6, 2), rnd(-.3, .3)), C, rnd(.012, .03), rnd(.5, 1.2), .6, -1.2); } if (k >= 1) this.game.scene.remove(this.g); return k >= 1;
   }
   remove() { this.game.scene.remove(this.g); this.gone = true; }
-  wipe(c) { this.hurt(9999, c, true); } // 紫雨：不论血量，直接清掉
+  wipe(c) { this.hurt(9999, c, true); } // 紫曜：不论血量，直接清掉
   face(k) { const p = this.g.position, T = Math.atan2(-p.x, -p.z + .01) + clamp((this.vx || 0) * .10, -.5, .5); this.yaw += (T - this.yaw) * k; this.g.rotation.y = this.yaw; }
   // 靠近 → 蓄力 → 扑上来
   approach(dt, sp, reach) {
@@ -55,6 +55,8 @@ class Foe {
     this.born += dt; this.t += dt; this.u.uHit.value = Math.max(0, this.u.uHit.value - dt * 5); this.fear = Math.max(0, this.fear - dt); this.ouch = Math.max(0, this.ouch - dt); this.hitK = Math.max(0, this.hitK - dt * 4.2);
     const p = this.g.position, ox = p.x; this.move(dt); this.vx = lerp(this.vx || 0, clamp((p.x - ox) / Math.max(dt, .001), -9, 9), Math.min(1, dt * 6)); this.face(Math.min(1, dt * 5));
   }
+  idle(dt) { this.t += dt; this.u.uHit.value = Math.max(0, this.u.uHit.value - dt * 5); this.hitK = Math.max(0, this.hitK - dt * 4); this.yaw += (Math.atan2(-this.g.position.x, -this.g.position.z) - this.yaw) * .05; this.g.rotation.y = this.yaw; this.stand(dt); } // 标题画面：站在原地，微微晃动
+  stand(dt) { this.look(dt); }
   look(dt) { if (!this.z) return; const T = this.z.T, q = Corpse.E; T[ZB.head].setFromEuler(q.set(-.55 + Math.sin(this.t * 9) * .02, Math.sin(this.t * 1.1) * .15, .2)); T[ZB.neck].setFromEuler(q.set(-.25, 0, 0)); T[ZB.jaw].setFromEuler(q.set(.35, 0, 0)); this.z.pose(dt, 5, this.gm === undefined ? 1 : this.gm); } // 被定住时，慢慢抬头看天
 }
 
@@ -65,6 +67,7 @@ class Walker extends Foe { // 行尸：拖着一条腿，歪着头，离近了�
     if (this.st === 'leap') this.z.lunge(dt, this.stT); else this.z.shamble(dt, this.ph, .52 * st + .06, { ...this.o, reach: smooth(17, 9, d), wind: w, hit: this.hitK, lean: this.o.lean + this.hitK * -.3, jaw: Math.max(this.o.jaw, w) }); this.c.set(0, 1.12 * this.s, 0);
   }
 }
+Walker.prototype.stand = function (dt) { this.ph += dt * .8; this.g.position.y = 0; this.z.shamble(dt, this.ph, .035, { ...this.o, reach: 0, wind: 0, hit: this.hitK, lean: this.o.lean * .7, jaw: this.o.jaw * .6 }); this.c.set(0, 1.12 * this.s, 0); };
 class Crawler extends Foe { // 爬尸：四肢着地，忽快忽慢，头一直抬着盯住你
   build() { this.hp = 1; this.r = .7; this.score = 120; this.gm = 2; this.body('d', rnd(1.1, 1.2)); this.ph = rnd(6); this.roll = rnd(-.6, .6); this.gate = rnd(9); }
   hitPoints() { return [{ p: this.z.at('head'), r: .30 * this.s, foe: this, k: 1 }, { p: this.z.at('spine'), r: .46 * this.s, foe: this, k: 1 }]; }
@@ -82,6 +85,7 @@ class Wraith extends Foe { // 飘尸：脚尖垂着浮在半空，长发遮脸�
     if (this.st === 'leap') this.z.lunge(dt, this.stT); else this.z.hang(dt, w, this.hitK, { gape: Math.max(this.gp, w, smooth(12, 7, d) * .9), reach: smooth(14, 8, d), fly: this.pu }); this.c.set(0, 1.0 * this.s, 0); if (Math.random() < dt * 9) this.game.fx.spark(V3(p.x + rnd(-.25, .25), p.y + .1, p.z), V3(0, -.4, 0), CD, .02, .8, 0, 9);
   }
 }
+Wraith.prototype.stand = function (dt) { this.g.position.y = 3.4 + Math.sin(this.t * .8) * .25; this.z.hang(dt, 0, this.hitK, { gape: .25, reach: 0, fly: 0 }); this.c.set(0, 1.0 * this.s, 0); };
 const rubble = () => cache('rub', () => { const l = []; for (let i = 0; i < 5; i++) { const g = new THREE.IcosahedronGeometry(rnd(.18, .34), 3), p = g.attributes.position; const s = rnd(9); for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = .66 + .34 * noise1((x * 9 + y * 5 + z * 7) * 1.4 + s) + .22 * noise1((x * 17 - y * 23 + z * 11) * 1.6 + s) + .10 * noise1((x - y + z) * 60 + s); p.setXYZ(k, x * n, y * n * .8, z * n); } g.computeVertexNormals(); l.push(paint(at(g, rnd(-.2, .2), rnd(-.14, .14), rnd(-.2, .2), rnd(3), rnd(3), 0), ['#5d605c', '#4a4c49', '#6a6761'][i % 3])); } for (let i = 0; i < 4; i++) l.push(paint(at(cyl(.014, .014, rnd(.6, 1), 5), rnd(-.12, .12), rnd(-.1, .1), 0, rnd(3), rnd(3), rnd(3)), '#4a2a1c')); return merge(l); });
 class Brute extends Foe { // 巨尸：三米多高，每一步整条街都震，从地上掰下水泥块砸过来
   build() { this.hp = 9; this.r = 1.5; this.big = true; this.score = 500; this.body('f', 1.95); this.thr = 2.6; this.hold = rnd(12, 15); this.ph = 0; this.rk = new THREE.Mesh(rubble(), solid(.95)); this.rk.scale.setScalar(.42); this.z.g.add(this.rk); }
