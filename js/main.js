@@ -48,7 +48,7 @@ class Game {
     this.R = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.toneMapping = THREE.NoToneMapping; this.R.info.autoReset = true;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(62, 1.6, .05, 400); this.cam.position.set(0, 1.85, 0); this.cam.layers.enable(1); this.scene.add(this.cam);
     const phone = Math.min(innerWidth, innerHeight) < 520; this.phone = phone; this.q = 0; this.k = 1; this.gl = this.R.getContext(); this.fq = []; this.ft = [];
-    this.city = new City(this.scene, phone ? 384 : 640); new South(this.city); this.world = new World(this.city); this.fx = new FX(this.scene); this.fx.cam = this.cam.position; this.abyss = new Abyss(this.scene, this.city, phone); this.rainV = new VioletRain(this.scene, this.city); this.shrine = new Temple(this.scene); this.sfx = new Sound();
+    this.city = new City(this.scene, phone ? 384 : 640); new South(this.city); this.world = new World(this.city); this.fx = new FX(this.scene); this.fx.cam = this.cam.position; this.abyss = new Abyss(this.scene, this.city, phone); this.rainV = new VioletRain(this.scene, this.city); this.shrine = new Temple(this.scene, phone); this.sfx = new Sound();
     this.hv = { L: new HandView(this.cam, 'L'), R: new HandView(this.cam, 'R') };
     this.cp = new THREE.EffectComposer(this.R, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })); this.cp.addPass(new THREE.RenderPass(this.scene, this.cam)); this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(4, 4), .36, .5, .95); { const f = this.bloom.setSize; this.bloom.setSize = (w, h) => f.call(this.bloom, w * .62, h * .62); } this.cp.addPass(this.bloom); this.fin = new THREE.ShaderPass(FINAL); this.cp.addPass(this.fin); this.fu = this.fin.uniforms;
     this.ray = new THREE.Raycaster(); this.foes = []; this.bodies = []; this.torD = V3(0, 0, -1); this.shots = []; this.shake = 0; this.hard = 1; this.mode = 'title'; this.input = 'mouse'; this.mouse = { x: .5, y: .45, fire: 0 }; this.keys = {}; this.reset(); this.best = 0; try { this.best = +localStorage.getItem('last-train-best') || 0; } catch (e) { }
@@ -165,7 +165,7 @@ class Game {
   }
   /* 无灯寺：灯火点亮 → 钟响灯灭 → 黑暗里连斩，越来越快 → 收刀 → 塔、月亮、画面和所有怪物同时裂开 */
   stepTemple(raw) {
-    const m = this.tem, T = this.shrine, F = this.fu; if (!m) return; const old = m.t, TC = Temple.TC, TG = Temple.TG, at = x => old < x && m.t >= x; if (!m.on) { m.on = 1; T.start(); } m.t += raw; const t = m.t; T.tick(t, raw);
+    const m = this.tem, T = this.shrine, F = this.fu; if (!m) return; const old = m.t, TC = Temple.TC, TG = Temple.TG, at = x => old < x && m.t >= x; if (!m.on) { m.on = 1; G.uIn.value = 1; T.start(); } m.t += raw; const t = m.t; T.tick(t, raw);
     G.uGloom.value = F.uGl.value = smooth(0, .65, t) * (1 - smooth(TG + .95, TG + 1.7, t)); G.uDrain.value = smooth(0, .55, t) * (1 - smooth(TG + 1, TG + 1.75, t)); m.fl = Math.max(0, (m.fl || 0) - raw * 9); G.uBlack.value = smooth(1.84, 2.0, t) * (1 - smooth(TG + .01, TG + .14, t)) * (1 - (this.reduced ? 0 : .34) * m.fl * (t < TG - .22 ? 1 : 0)); G.uFreeze.value = smooth(1.5, 1.95, t) * (1 - smooth(TG + .5, TG + 1, t));
     if (t < 1.5) this.shake = Math.max(this.shake, .30 * smooth(.12, .4, t) * (1 - smooth(1.0, 1.45, t)));
     if (at(1.62)) { T.toll(); this.shock(V3(0, 7, -43), .035); }
