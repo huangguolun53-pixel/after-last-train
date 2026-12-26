@@ -31,7 +31,7 @@
     const wasm = unpack('vision.wasm'), model = unpack('hand.task'), f0 = self.fetch.bind(self);
     self.fetch = (u, o) => String(u && u.url || u).endsWith('vision.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } })) : f0(u, o);
     const mk = n => Vision.HandLandmarker.createFromOptions({ wasmLoaderPath: abs('vision_wasm.js'), wasmBinaryPath: abs('vision.wasm') }, {
-      baseOptions: { modelAssetBuffer: model.slice(), delegate: 'CPU' }, runningMode: 'VIDEO', numHands: n, minHandDetectionConfidence: .4, minHandPresenceConfidence: .4, minTrackingConfidence: .4
+      baseOptions: { modelAssetBuffer: model.slice(), delegate: 'CPU' }, runningMode: 'VIDEO', numHands: n, minHandDetectionConfidence: .36, minHandPresenceConfidence: .3, minTrackingConfidence: .3
     });
     if (!scout) one = await mk(1); two = await mk(2); ctxs.forEach(shortcut);
     const im = new ImageData(64, 48); im.data.fill(128); if (one) one.detectForVideo(im, ++last); two.detectForVideo(im, ++last); // 先空跑一次，第一帧就不会慢
@@ -43,7 +43,8 @@
   function grab(src, sw, sh) { const w = Math.min(640, sw), h = Math.round(w * sh / sw); if (!cx || cx.canvas.width !== w || cx.canvas.height !== h) { const c = W ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }); cx = c.getContext('2d', { willReadFrequently: true }); } cx.drawImage(src, 0, 0, w, h); return cx.getImageData(0, 0, w, h); }
 
   /* ---- 单手快跟 / 双手全跟，自动切换 ---- */
-  const distinct = r => r.landmarks.length > 1 && Math.hypot(r.landmarks[0][9].x - r.landmarks[1][9].x, r.landmarks[0][9].y - r.landmarks[1][9].y) > .12;
+  // 两只手：离得够远，或者虽然贴着（合十）但一左一右、位置也对不上
+  const distinct = r => { if (r.landmarks.length < 2) return false; const [a, b] = r.landmarks; if (Math.hypot(a[9].x - b[9].x, a[9].y - b[9].y) > .12) return true; const h = r.handedness || r.handednesses; return h[0][0].categoryName !== h[1][0].categoryName && Math.min(h[0][0].score, h[1][0].score) > .6 && [0, 5, 8, 12, 17].reduce((n, i) => n + Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y), 0) / 5 > .035; };
   // 复查：侦察到的手和正在跟踪的手对不上（跟丢了、跟到了别处），就用带重新检测的引擎接管一小会儿
   const gist = r => r.landmarks.map(l => [0, 5, 8, 12, 17].map(i => [l[i].x, l[i].y])), off = (a, b) => a.reduce((n, p, i) => n + Math.hypot(p[0] - b[i][0], p[1] - b[i][1]), 0) / a.length;
   const verify = (mine, seen) => { const t = performance.now(); if (seen.length > 1 || mine.length && !seen.length || mine.length && Math.min(...seen.map(h => off(mine[0], h))) > .045) { duo = 1; alone = t; } };
