@@ -3,7 +3,7 @@
 const ULTS = {
   violet: { n: '紫曜', b: 'bE', key: 'E', l: '#9a5cff', img: 'violet', hand: '右手食指和中指交叉', d: '聚起一颗紫色巨球，炸开时清掉整条街。' },
   still: { n: '归墟', b: 'bQ', key: 'Q', l: '#f1efe9', img: 'domain', hand: '左手食指和中指交叉', d: '身后张开黑洞，把周围的僵尸全部吞掉。' },
-  lamp: { n: '无灯寺', b: 'bF', key: 'R', l: '#e58a35', img: 'temple', hand: '握拳', d: '身后立起一座寺，灯一灭，僵尸全被斩断。' },
+  lamp: { n: '无灯寺', b: 'bF', key: 'G', l: '#e58a35', img: 'temple', hand: '握拳', d: '身后立起一座寺，灯一灭，僵尸全被斩断。' },
   blaze: { n: '燎原', b: 'bH', key: 'F', l: '#ff6a1c', img: 'pyre', hand: '双手合十', d: '整片街区烧成火海，最后天黑落雷。' }
 };
 const LoadMix = {

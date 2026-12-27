@@ -9,11 +9,11 @@
 | 技能 | 手势 | 键盘鼠标 |
 | --- | --- | --- |
 | 挥刀（开局就拿在手里，能连砍三下） | 鼠标左键 | 左键 |
-| AK（守完前两处，在一〇四室捡到） | 鼠标左键 | 按住左键连发，滚轮切换刀和枪，T 换弹 |
+| AK（守完前两处，在一〇四室捡到） | 鼠标左键 | 按住左键连发，滚轮切换刀和枪，R 换弹 |
 | 霜壁（面前立起冰墙，僵尸碰到就冻住，一刀就碎） | 张开手掌，五指分开 | 按住右键 |
 | 紫曜（紫色巨球爆炸，清空全图） | 右手食指中指交叉 | E |
 | 归墟（黑白星图领域，黑洞吞噬全场） | 左手食指中指交叉 | Q |
-| 无灯寺（黑暗中连斩，一刀两断全场） | 握拳 | R |
+| 无灯寺（黑暗中连斩，一刀两断全场） | 握拳 | G |
 | 燎原（整片区域变成火海，最后天黑落雷） | 双手合十 | F |
 
 手心、手背朝着镜头都认得；认出来的时候，对应的图标会亮一圈。
@@ -21,6 +21,12 @@
 ### 大招一次带两招
 
 紫曜、归墟、无灯寺、燎原是四个大招，一次只能带两招，开局带的是紫曜和归墟。守完第一处会停下来让你换，之后每段赶路的时候都能按 **C**（手机点「换大招」）再换。大招 30 秒回满，打僵尸会更快。霜壁不占位置，随时能用。
+
+### 语言和皮肤
+
+首页和暂停菜单里可以切换中文 / English，也可以换武器皮肤：刀六款、枪六款，刀光的颜色跟着刀走。暂停菜单里还能调鼠标灵敏度、音量、画面亮度，以及减少晃动和闪光。
+
+倒下以后，可以从倒下的那一处继续，不用从头再来。
 
 ### 走路
 
@@ -55,3 +61,9 @@ python3 -m http.server 8000
 然后打开 http://localhost:8000
 
 第三方组件的许可见 [vendor/licenses.txt](vendor/licenses.txt)。
+
+## English
+
+A first-person zombie shooter you play in the browser, with your hands (webcam), mouse and keyboard, or touch. Click **English** at the top left of the title screen, or open https://huangguolun53-pixel.github.io/after-last-train/?lang=en
+
+Contains jump scares, screams and strong flashing light. Camera video never leaves your device.

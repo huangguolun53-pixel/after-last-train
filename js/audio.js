@@ -1,6 +1,6 @@
 /* 音色在 sounds.js 里（build/foley.py 离线合成的原创音色）；这里负责触发、变化、空间和混音。音色还没载入时，用振荡器顶上 */
 class Sound {
-  constructor() { this.on = true; this.B = {}; this.last = {}; if (self.SND) this.load(); else self.onSND = () => this.load(); if (self.MUS) this.loadMus(); else self.onMUS = () => this.loadMus(); }
+  constructor() { this.on = true; this.vol = 1; this.B = {}; this.last = {}; if (self.SND) this.load(); else self.onSND = () => this.load(); if (self.MUS) this.loadMus(); else self.onMUS = () => this.loadMus(); }
   // 提前解码，不用等点击
   async load() { const O = self.OfflineAudioContext || self.webkitOfflineAudioContext; if (!O) return; const d = new O(1, 1, 44100), S = self.SND; self.SND = null; await Promise.all(Object.keys(S).map(async k => { try { const b = atob(S[k]), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); this.B[k] = await new Promise((y, n) => { const p = d.decodeAudioData(a.buffer, y, n); p && p.catch && p.catch(n); }); } catch (e) { } })); this.loaded = Object.keys(this.B).length; this.ambient(); }
   /* 配乐：五条同步的循环，按局势推拉。bed 底色、theme 走音的钢琴和女声、chase 追逐、boss 站长、onna 女鬼的哼唱（她越近越响） */
@@ -23,9 +23,9 @@ class Sound {
     if (this.c) { this.c.resume && this.c.resume(); return; }
     const C = self.AudioContext || self.webkitAudioContext; if (!ctx && !C) return; const c = this.c = ctx || new C();
     if (!ctx) for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => c.state === 'suspended' && c.resume()); // 浏览器中途挂起声音时，点一下就恢复
-    this.out = c.createGain(); this.out.gain.value = this.on ? .95 : 0; // 母带：低频托底、高频一点空气感 → 轻压缩粘合 → 限幅，既响又不糊
+    this.out = c.createGain(); this.out.gain.value = this.on ? .95 * this.vol : 0; // 母带：低频托底、高频一点空气感 → 轻压缩粘合 → 限幅，既响又不糊
     const ls = c.createBiquadFilter(), md = c.createBiquadFilter(), hs = c.createBiquadFilter(), cp = c.createDynamicsCompressor(), mk = c.createGain(), li = c.createDynamicsCompressor(), tr = c.createGain(); ls.type = 'lowshelf'; ls.frequency.value = 95; ls.gain.value = .8; md.type = 'peaking'; md.frequency.value = 340; md.Q.value = .8; md.gain.value = -2; hs.type = 'highshelf'; hs.frequency.value = 7200; hs.gain.value = 2.2; cp.threshold.value = -15; cp.knee.value = 12; cp.ratio.value = 2.2; cp.attack.value = .012; cp.release.value = .24; mk.gain.value = 1.12; li.threshold.value = -2.5; li.knee.value = 0; li.ratio.value = 20; li.attack.value = .001; li.release.value = .09; tr.gain.value = .93;
-    this.out.connect(ls).connect(md).connect(hs).connect(cp).connect(mk).connect(li).connect(tr).connect(c.destination); this.sfx = c.createGain(); this.sfx.gain.value = .62; this.sfx.connect(this.out);
+    const mf = this.mf = c.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 20000; mf.Q.value = .3; this.out.connect(mf).connect(ls).connect(md).connect(hs).connect(cp).connect(mk).connect(li).connect(tr).connect(c.destination); this.sfx = c.createGain(); this.sfx.gain.value = .62; this.sfx.connect(this.out);
     // 失真总线：激光与爆炸的“烧灼感”
     const ws = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cv[i] = Math.tanh(x * 5) * .8; } ws.curve = cv; ws.oversample = '2x'; const dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 7200; this.dist = c.createGain(); this.dist.connect(ws).connect(dl).connect(this.out);
     this.mus = c.createGain(); this.mus.gain.value = 1; this.mus.connect(this.out); this.pans = {};
@@ -123,7 +123,13 @@ class Sound {
   }
   /* 雷：dark 火被抽干、电流声爬上来；far 云里闷响；bolt 落雷；pull 最后一下之前的吸气；final 最大的一道 */
   storm(k, pan = 0, v = 1) {
-    if (k === 'dark') { this.duck(4.4); this.play('stdark', { v: 1.05, j: 0 }); } else if (k === 'far') this.play('thunder', { v: .34, pan, lp: 900, r: .8 }); else if (k === 'pull') this.play('suck', { v: .5, r: 3.4, j: 0 }); else if (k === 'final') { this.duck(3.2); this.play('stfinal', { v: 1.75, j: 0 }); this.play('nova', { v: .45, at: .01, r: .72 }); } else if (!this.play('stbolt', { v: 1.05 * v, pan: pan * .75, j: .10 })) this.play('bolt', { v, pan });
+    if (k === 'dark') { this.duck(8.5); this.hush(.35); this.play('stdark', { v: 1.0, j: 0 }); } else if (k === 'far') this.play('stroll', { v: 1.05, pan, at: .10, r: 1.05 }); else if (k === 'pull') this.play('suck', { v: .5, r: 3.4, j: 0 }); else if (k === 'final') { this.duck(6); this.play('stfinal', { v: 2.3, j: 0 }); this.play('nova', { v: .40, at: .01, r: .72 }); this.play('stroll', { v: 1.0, at: 1.1, j: .04 }); } else if (!this.play('stbolt', { v: 1.75 * v, pan: pan * .75, j: .10 })) this.play('bolt', { v, pan });
+  }
+  // 平时天边的雷：先看见闪，过一两秒才听见；离得越远越晚、越闷。在屋里隔着墙听
+  sky(d, pan, inn) { const v = lerp(.95, .45, clamp((d - .8) / 1.8)); this.play('stroll', { v: v * (inn ? .75 : 1), at: d, pan, lp: inn ? 420 : lerp(1500, 700, clamp((d - .8) / 1.8)), j: .10 }); }
+  // 挨咬之后耳朵嗡的一下，外面的声音发闷；快没血的时候也会闷一点
+  muffle(k, ring = 0) {
+    if (!this.mf) return; if (Math.abs(k - (this.mk0 || 0)) < .01 && k > 0 || k === this.mk0) return; this.mk0 = k; const t = this.c.currentTime; this.mf.frequency.setTargetAtTime(20000 * Math.pow(.030, k), t, .06); if (!this.tn) { const o = this.c.createOscillator(), g = this.tn = this.c.createGain(); o.frequency.value = 3650; g.gain.value = 0; o.connect(g).connect(this.out); o.start(); } this.tn.gain.setTargetAtTime(.020 * ring * ring, t, .08);
   }
   face(pan) { this.duck(2.4); this.play('jump', { v: 1.7, pan: pan * .4, j: .04 }); this.play('scream', { v: 1.15, at: .02, j: .06, r: 1.08 }); this.play('scream', { v: .7, at: .16, pan: -pan, j: .1, r: .86 }); }
   nscream(pan, v = 1) { this.duck(2); this.play('nscream', { v: 1.25 * v, pan: pan * .7, j: .04 }); }
@@ -165,5 +171,6 @@ class Sound {
       if (playing && s % (h > .6 ? 2 : h > .3 ? 3 : 4) === 0) { if (!this.play('heart', { mus: 1, at, v: .13 + .13 * h, j: .02 })) { this.tone(54, { mus: 1, at, to: 36, d: .16, v: .34 }); this.tone(50, { mus: 1, at: at + .2, to: 33, d: .18, v: .24 }); } }
       if (Math.random() < .035) { const p = rnd(-1, 1), k = Math.random(); if (k < .3 && this.play('groan', { at, v: .06, pan: p, rv: 1.1, lp: 900, r: .85 })) ; else if (k < .42 && this.play('thunder', { at, v: .10, pan: p, lp: 420, r: .8 })) ; else if (k < .3) this.voice(rnd(75, 110), rnd(55, 80), rnd(1.4, 2.4), { at, v: .035, pan: p, rv: 1.6 }); else if (k < .55) this.tone(rnd(1700, 2600), { mus: 1, at, to: rnd(1500, 2400), d: 2.2, a: .9, v: .012, rv: 1, pan: p, vib: 5, vd: .01 }); else if (k < .8) { this.noise({ mus: 1, at, type: 'lowpass', f: 260, to: 90, d: 1.1, v: .22, pan: p, rv: 1 }); } else for (let i = 0; i < 4; i++) this.noise({ mus: 1, at: at + i * .17, f: 900, q: 6, d: .05, v: .10, pan: p, rv: 1 }); } } this.next += B; this.step++; }
   }
-  toggle() { this.on = !this.on; if (this.out) this.out.gain.setTargetAtTime(this.on ? .95 : 0, this.c.currentTime, .05); return this.on; }
+  toggle() { this.on = !this.on; if (this.out) this.out.gain.setTargetAtTime(this.on ? .95 * this.vol : 0, this.c.currentTime, .05); return this.on; }
+  loud(v) { this.vol = v; if (this.out && this.on) this.out.gain.setTargetAtTime(.95 * v, this.c.currentTime, .05); }
 }

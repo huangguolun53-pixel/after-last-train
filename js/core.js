@@ -8,11 +8,12 @@ const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 
 const G = {   // 所有材质共用同一份 uniform
   uTime: { value: 0 }, uRainT: { value: 0 }, uFreeze: { value: 0 },
   uDomR: { value: 0 }, uFlashP: { value: V3() }, uFlashC: { value: V3() },
-  uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
+  uK1: { value: V3(0, 0, 1) }, uK2: { value: V3(0, 1, 0) }, uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
   uTorP: { value: V3(.3, 1.5, 0) }, uTorD: { value: V3(0, 0, -1) }, uTor: { value: 1 }
 };
 
 const COMMON = /* glsl */`
+uniform vec3 uK1,uK2;vec3 kt(vec3 c){float w=min(c.r,min(c.g,c.b));vec3 d=c-w;return vec3(w+d.r,w,w)+d.b*uK1+d.g*uK2;}
 uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD;
 vec2 toC(vec2 p){return vec2(uPl.z*p.x+uPl.w*p.y,-uPl.w*p.x+uPl.z*p.y)+uPl.xy;}   // 画面坐标 → 城市坐标
 float inR(vec2 p,vec4 r){return step(r.x,p.x)*step(p.x,r.y)*step(r.z,p.y)*step(p.y,r.w);}
