@@ -12,8 +12,9 @@ const Corpses = {
 };
 const ZVS = /* glsl */`attribute vec4 aJ,aW;attribute float aK;uniform mat4 uB[22];varying vec2 vU;varying vec3 vN,vW,vP;varying float vK;
 void main(){vU=uv;vK=aK;vP=position;mat4 M=uB[int(aJ.x+.5)]*aW.x+uB[int(aJ.y+.5)]*aW.y+uB[int(aJ.z+.5)]*aW.z+uB[int(aJ.w+.5)]*aW.w;vec4 p=M*vec4(position,1.);vN=normalize(mat3(modelMatrix)*(mat3(M)*normal));vec4 w=modelMatrix*vec4(p.xyz,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const ZFS = /* glsl */`uniform sampler2D uMap,uNor;uniform float uHit,uVio,uKeep,uWet,uEy,uSh,uChar,uBare,uRs,uHy,uPale,uEx,uIce,uRed;uniform vec4 uRot;varying vec2 vU;varying vec3 vN,vW,vP;varying float vK;
+const ZFS = /* glsl */`uniform sampler2D uMap,uNor;uniform float uHit,uVio,uKeep,uWet,uEy,uSh,uChar,uBare,uRs,uHy,uPale,uEx,uIce,uRed;uniform vec4 uRot;uniform vec3 uRb;varying vec2 vU;varying vec3 vN,vW,vP;varying float vK;
 void main(){
+  if(vP.y<uRb.x&&vP.y>uRb.y&&abs(vP.x)<uRb.z)discard; // 穿着浴衣的地方不画里面的身子
   vec4 t=texture2D(uMap,vU);if(t.a<.42)discard;float skin=step(vK,.5),cloth=step(.5,vK)*step(vK,1.5),hair=step(2.5,vK)*step(vK,3.5),eye=step(3.5,vK)*step(vK,4.5),teeth=step(4.5,vK);
   float rim=0.,hot=0.,rn=0.,am0=0.;if(uRot.x+uRot.y+uRot.z+uRot.w+uBare>.001){vec3 q=vP;float sd=fract(uRs*.37)<.5?-1.:1.;rn=noise(q.xy*15.+q.z*12.+uRs)*.60+noise(q.xy*37.+q.z*29.)*.28+noise(q.xy*96.+q.z*71.)*.12;
     float hd=smoothstep(uHy-.105,uHy-.085,q.y)*smoothstep(-.012,.020,q.x*sd+.010),rb=smoothstep(uHy-.40,uHy-.35,q.y)*smoothstep(uHy-.13,uHy-.18,q.y)*smoothstep(.165,.125,abs(q.x)),ar=smoothstep(.19,.25,abs(q.x))*step(uHy-.62,q.y),lg=smoothstep(uHy-.70,uHy-.76,q.y)*step(.12,q.y);

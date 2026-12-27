@@ -10,7 +10,7 @@ class City {
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
       fragmentShader: `varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=haze(d);
         float cl=fbm((toC(d.xz)-uPl.xy)/(abs(d.y)+.16)*1.3+uRainT*.02);c*=.72+.75*cl;
-        c+=vec3(.05,.012,.008)*smoothstep(.55,.9,cl)*exp(-d.y*3.);
+        if(uLune>.001){float a=dot(d,uLuneD),m=smoothstep(.99885,.99905,a);vec3 q=d-uLuneD;float cr=noise(q.xy*46.+q.z*31.)*.6+noise(q.xy*110.+3.)*.4;c+=uLune*(1.-uDrain)*(1.-uGloom)*(m*vec3(1.05,1.10,1.06)*(.42+.55*cr)*(1.-.72*cl)+vec3(.050,.062,.078)*exp(-(1.-a)*170.)+vec3(.016,.021,.028)*exp(-(1.-a)*16.)*(.5+cl));vec2 z=normalize(toC(d.xz)-uPl.xy);float an=atan(z.x,-z.y),h1_=.10+.085*noise(vec2(an*2.6,3.))+.035*noise(vec2(an*9.,7.)),h2_=.05+.07*noise(vec2(an*4.3+9.,1.))+.022*noise(vec2(an*31.,2.));vec3 hz=haze(d);c=mix(c,hz*.92+vec3(.0008,.0010,.0013),uLune*smoothstep(.006,-.006,d.y-h1_));c=mix(c,hz*.84,uLune*smoothstep(.005,-.005,d.y-h2_));}else c+=vec3(.05,.012,.008)*smoothstep(.55,.9,cl)*exp(-d.y*3.);
         float k=uDomR>.01?smoothstep(20.,75.,uDomR):0.;float ed=fbm(d.xz*3.+d.y*4.)*.5;k=smoothstep(ed,ed+.45,smoothstep(8.,95.,uDomR)*1.5-d.y*.3);vec3 cs=cosmos(d);c=mix(c,cs,k)+vec3(.8)*k*(1.-k)*.7;
         gl_FragColor=vec4(c,1.);}`
     });
