@@ -21,7 +21,7 @@ const LoadMix = {
   },
   swapOpen() {
     const first = this.mode === 'play' && this.night === 0 && !this.go && !this.swd; if (this.swp || !first && !this.swapCan()) return;
-    this.sfx.tense(0); this.sfx.breathe(0); this.mode = 'pause'; this.mouse.ice = this.mouse.cut = this.mouse.hold = 0; this.swp = 1; this.swf = first; this.sw0 = performance.now(); this.pk = [...this.eq]; this.swapDraw(); UI.show('swap'); $('swGo').focus({ preventScroll: true }); $('swap').scrollTop = 0;
+    if (first) this.save(0, 1); this.sfx.tense(0); this.sfx.breathe(0); this.mode = 'pause'; this.mouse.ice = this.mouse.cut = this.mouse.hold = 0; this.swp = 1; this.swf = first; this.sw0 = performance.now(); this.pk = [...this.eq]; this.swapDraw(); UI.show('swap'); $('swGo').focus({ preventScroll: true }); $('swap').scrollTop = 0;
   },
   // 永远正好两招：点没带的那一招，就把更早选的换下来
   swapPick(k) { if (!this.swp || performance.now() - this.sw0 < 350 || this.pk.includes(k)) return; this.pk = [this.pk[1], k]; this.swapDraw(); },

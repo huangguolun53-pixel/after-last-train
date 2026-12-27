@@ -31,13 +31,5 @@ const PolishMix = {
     this.ring = Math.max(0, (this.ring || 0) - raw * .42); const low = play ? smooth(HPM * .22, HPM * .05, this.hp) : 0; this.sfx.muffle(Math.max(this.ring * this.ring, low * .55), this.ring);
     // 打完一梭子，枪口还冒着烟
     if (this.smk > 0) { this.smk -= raw; this.smt = (this.smt || 0) - raw; if (this.smt < 0 && this.gun.on > .5) { this.smt = .085; const m = this.cam.localToWorld(this.gun.pt(0, .06, -.66)); this.fx.puff(m, '#202224', rnd(.05, .10), rnd(.9, 1.3)); } }
-  },
-  /* 从倒下的那一处继续 */
-  save(n) { if (this.rty || n < 1 || !NIGHTS[n]) return; const S = this.city.south, T = this.tale, P = this.world.P, vis = L => (L || []).map(m => m.visible); this.ck = { n, x: P.x, z: P.z, yaw: this.world.yaw, hp: this.hp, am: this.ammo ? { m: this.ammo.m, r: this.ammo.r } : null, eq: [...this.eq], score: this.score, kills: this.kills, maxCombo: this.maxCombo, st: { ...this.st }, did: { ...T.did }, got: T.got, nm: vis(T.nm), kit: vis(S.kit), ams: vis(S.am), tries: 0 }; },
-  retry() {
-    const s = this.ck; if (!s) return this.begin(this.input); s.tries++; this.dm = null; this.size(); this.reset(); this.sfx.init(); this.mode = 'play'; G.uDawn.value = 0; this.pitch = 0; this.aimMode(!this.touchy && !matchMedia('(pointer:coarse)').matches); this.grab();
-    Object.assign(this, { night: s.n - 1, hp: Math.max(s.hp, Math.round(HPM * .7)), eq: [...s.eq], swd: 1, score: s.score, kills: s.kills, maxCombo: s.maxCombo, st: { ...s.st }, hard: Math.max(.76, 1 - .08 * s.tries) }); const S = this.city.south, T = this.tale, put = (L, v) => (L || []).forEach((m, i) => { m.visible = v[i]; });
-    this.world.set(s.x, s.z, s.yaw); T.did = { ...s.did }; T.got = s.got; put(T.nm, s.nm); put(S.kit, s.kit); if (s.am) { this.ammo = { m: 30, r: Math.max(30, s.am.m + s.am.r - 30) }; document.body.classList.add('hasgun'); put(S.am, s.ams); }
-    this.layout(s.n); this.rty = 1; this.next(); this.rty = 0; this.hud(true); this.sfx.blade('draw');
   }
 };
