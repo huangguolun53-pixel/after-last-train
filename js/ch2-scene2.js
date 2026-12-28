@@ -125,7 +125,7 @@ Object.assign(Kirimi.fn, {
     this.steam = M2.mist([[9.5, .9, -198.5, 5.5, .62, .55], [13, .9, -199.5, 6, .66, .55], [17, .9, -198.8, 5.5, .62, .55], [10, 1.0, -203, 6, .66, .6], [14, 1.0, -203.6, 6.5, .7, .6], [17.6, 1.0, -204, 5.5, .66, .6], [12, 1.1, -207, 6, .66, .6], [13, 2.6, -201, 9, .5, .4], [8, 2.6, -204, 8, .45, .4], [5, 1.4, -200, 6, .30, .5]], [.030, .032, .033]); this.g.add(this.steam);
     this.exitK = null; for (const z of [-206.75, -203.65]) nat(at(box(1.9, 2.25, .12), .4, 1.12, z), 2, '#5a4a3c'); this.lid2(-.6, 1.3, -206.7, -203.7, 2.22); this.floorR(-1.2, 1.4, -206.7, -203.7, 2, .012);
   },
-  pick() { // 急救包、子弹
-    const S = this.south0, kg = S.kit[0].geometry, ag = S.am[0].geometry, C = CHS[2].W; this.kit = C.kits.map(([x, z], i) => { const m = new THREE.Mesh(kg, this.city.solidM); m.position.set(x, 0, z); m.rotation.y = i * 1.7; m.visible = false; this.city.root.add(m); return m; }); this.am = C.ammo.map(([x, z], i) => { const m = new THREE.Mesh(ag, this.city.solidM); m.position.set(x, 0, z); m.rotation.y = i * 2.3; m.visible = false; this.city.root.add(m); return m; });
+  pick(n = 2) { // 急救包、子弹
+    const S = this.south0, kg = S.kit[0].geometry, ag = S.am[0].geometry, C = CHS[n].W; this.kit = C.kits.map(([x, z], i) => { const m = new THREE.Mesh(kg, this.city.solidM); m.position.set(x, 0, z); m.rotation.y = i * 1.7; m.visible = false; this.city.root.add(m); return m; }); this.am = C.ammo.map(([x, z], i) => { const m = new THREE.Mesh(ag, this.city.solidM); m.position.set(x, 0, z); m.rotation.y = i * 2.3; m.visible = false; this.city.root.add(m); return m; });
   }
 });

@@ -19,7 +19,7 @@ class Foe {
   constructor(game, type, x, z, hard = 1) {
     Object.assign(this, { game, type, t: rnd(20), hp: 1, r: .8, c: V3(), dead: false, born: 0, st: 'come', stT: 0, kb: 0, seed: rnd(100), boss: false, fear: 0, ouch: 0, hitK: 0, yaw: 0, pal: DARK, s: 1 });
     this.u = { uHit: { value: 0 }, uVio: { value: 0 }, uKeep: { value: .92 } };
-    this.g = new THREE.Group(); this.g.position.set(x, 0, z); this.x0 = x; game.scene.add(this.g); this.build(hard); this.max = this.hp; this.face(1); this.tick0();
+    this.g = new THREE.Group(); this.g.position.set(x, 0, z); this.x0 = x; game.scene.add(this.g); this.build(hard); if (this.boss) this.hp *= game.cf('b'); this.max = this.hp; this.face(1); this.tick0();
   }
   body(name, s) { this.s = s; this.z = new Corpse(this, name, s); }
   tick0() { this.move(.016); this.g.updateMatrixWorld(true); }

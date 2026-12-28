@@ -23,7 +23,7 @@ const Opt = {
     const g = game, S = g.sfx; return this.L || (this.L = [
       { p: 'game', k: 'dif', d: 1, t: 'seg', n: '难度', o: ['轻松', '普通', '困难'], s: ['僵尸少一些、慢一些，咬一口也没那么疼', '原本的难度', '僵尸多四分之一，跑得更快，咬得更疼'], f: v => { const old = g.dfH || 1; [g.dfH, g.dfD, g.dfN] = [[.82, .65, .8], [1, 1, 1], [1.18, 1.3, 1.25]][v]; g.hard = (g.hard || 1) / old * g.dfH; } },
       { p: 'game', t: 'lang', n: '语言', o: ['中文', 'English'] },
-      { p: 'view', k: 'gfx', d: 0, t: 'seg', n: '画质', o: ['自动', '低', '中', '高', '最高'], s: ['觉得卡的时候会自己降一点', '最流畅，画面会糊一些', '流畅和清晰各占一半', '清晰，需要像样的显卡', '最清晰，显卡要好'], f: v => g.setGfx(v) },
+      { p: 'view', k: 'gfx', d: 0, t: 'seg', n: '画质', o: ['自动', '低', '中', '高', '最高'], s: ['卡的时候自己降一点，顺了再升回来', '最流畅，细节会少一些', '流畅和清晰各占一半', '清晰，需要像样的显卡', '最清晰，显卡要好'], f: v => g.setGfx(v) },
       { p: 'view', k: 'bri', d: 1, t: 'range', n: '亮度', a: [.7, 1.6, .05], w: v => Math.round(v * 100) + '%', f: v => { g.fu.uGm.value = 1 / v; } },
       { p: 'view', k: 'fov', d: 62, t: 'range', n: '视野', h: '数字越大，两边看到的越多', a: [54, 86, 1], w: v => v + '°', f: v => { g.fvd = v - 62; if (g.mode !== 'play') { g.cam.fov = (g.W / g.H < .8 ? 78 : 62) + g.fvd; g.cam.updateProjectionMatrix(); } } },
       { p: 'view', k: 'calm', d: g.reduced ? 1 : 0, t: 'sw', n: '减少晃动和闪光', f: v => { g.reduced = !!v; } },
@@ -75,7 +75,17 @@ const Opt = {
 };
 const OptMix = {
   // 画质：自动的时候由程序盯着帧数调；其他几档固定不动
-  setGfx(v) { const old = this.gfx; this.gfx = v; this.ft.length = 0; this.tried = null; this.nogain = 0; if (v) { this.k = [1, .6, .8, 1, 1][v]; this.q = 0; const C = this.city; this.rn0 = this.rn0 || [C.rainMesh.geometry.instanceCount, C.splash.instanceCount]; C.skip = v === 1 ? 3 : v === 2 ? 2 : this.input === 'cam' ? 2 : 1; C.rainMesh.geometry.instanceCount = v === 1 ? 900 : this.rn0[0]; C.splash.instanceCount = v === 1 ? 300 : this.rn0[1]; } else if (old) { this.k = 1; this.q = 0; this.locked = 0; } this.size(); },
+  setGfx(v) { const old = this.gfx; this.gfx = v; this.ft.length = 0; const C = this.city; this.rn0 = this.rn0 || [C.rainMesh.geometry.instanceCount, C.splash.instanceCount]; if (v) { this.k = [1, .6, .8, 1, 1][v]; this.q = 0; C.skip = v === 1 ? 3 : v === 2 ? 2 : this.input === 'cam' ? 2 : 1; C.rainMesh.geometry.instanceCount = v === 1 ? 900 : this.rn0[0]; C.splash.instanceCount = v === 1 ? 300 : this.rn0[1]; this.size(); } else { this.pq = null; if (old) this.setLv(0); else this.size(); } },
+  /* 自动画质分成一级一级的：0 是屏幕该有的清晰度，先省倒影和雨，再降分辨率；显卡还有余力就往 0 以上走，高分屏会更清楚 */
+  setLv(i) { this.lv = i; const C = this.city, [k, q] = i < 0 ? [[1.2, 0], [1.42, 0]][-i - 1] : [[1, 0], [1, 1], [.90, 1], [.90, 2], [.80, 2], [.80, 3], [.70, 3], [.60, 3]][i]; this.k = k; this.q = q; this.rn0 = this.rn0 || [C.rainMesh.geometry.instanceCount, C.splash.instanceCount]; C.skip = Math.max(this.input === 'cam' ? 2 : 1, q + 1); C.rainMesh.geometry.instanceCount = q > 1 ? 900 : this.rn0[0]; C.splash.instanceCount = q > 1 ? 300 : this.rn0[1]; this.size(); },
+  // 每半秒看一次中位帧间隔。连着两秒都慢才降一级，顺了一阵子就升回来；刚打开、刚载入、刚从暂停回来的那几秒不算数
+  perf(d) {
+    if (this.dp0 && this.dp0 !== devicePixelRatio) this.size(); if (this.gfx) return; const F = this.ft, s = this.pq || (this.pq = { w: 3, bad: 0, good: 0, need: 12, up: -99, m0: 0, off: 0, t: 0 }); s.t += Math.min(d, 1);
+    if (d > .3 || this.mode !== 'play' || document.body.dataset.ui !== 'play') { F.length = 0; s.w = 3; s.bad = 0; return; } if ((s.w -= d) > 0) return; F.push(d); let n = 0; for (const x of F) n += x; if (F.length < 9 || n < .5) return; const m = [...F].sort((a, b) => a - b)[F.length >> 1], lv = this.lv || 0; F.length = 0;
+    if (m > .0195) { s.bad++; s.good = 0; } else { s.bad = Math.max(0, s.bad - 1); if (m < .0178) s.good++; }
+    if (s.bad >= (m > .034 ? 2 : 4) && s.t > s.off) { s.bad = 0; if (s.t - s.up < 9) s.need = Math.min(240, s.need * 2.5); if (lv <= 0) s.m0 = m; else if (lv >= 3 && s.m0 && m > s.m0 * .93) { s.off = s.t + 90; s.m0 = 0; s.good = 0; return this.setLv(0); } /* 降了也没用（比如系统限了帧数），那就别糊着 */ if (lv < 7) { s.w = .6; this.setLv(Math.min(7, lv + (m > .034 && lv >= 0 ? 2 : 1))); } }
+    else if (s.good >= s.need && lv > (this.input === 'cam' || this.pr >= this.dp0 - .01 && lv <= 0 ? 0 : this.phone ? -1 : -2) && (this.go || this.foes.filter(f => !f.dead).length < 4)) { s.good = 0; s.up = s.t; s.w = .6; this.setLv(lv - 1); }
+  },
   stepFps(d) { if ($('fps').hidden) { this.fpN = this.fpT = 0; return; } this.fpN = (this.fpN || 0) + 1; this.fpT = (this.fpT || 0) + d; if (this.fpT > .5) { $('fps').textContent = Math.round(this.fpN / this.fpT) + ' FPS'; this.fpN = this.fpT = 0; } }
 };
 Object.assign(Game.prototype, OptMix);

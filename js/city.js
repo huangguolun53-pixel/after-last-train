@@ -10,7 +10,7 @@ class City {
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,
       fragmentShader: `varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=haze(d);
         float cl=fbm((toC(d.xz)-uPl.xy)/(abs(d.y)+.16)*1.3+uRainT*.02);c*=.72+.75*cl;
-        if(uLune>.001){float a=dot(d,uLuneD),m=smoothstep(.99885,.99905,a);vec3 q=d-uLuneD;float cr=noise(q.xy*46.+q.z*31.)*.6+noise(q.xy*110.+3.)*.4;c+=uLune*(1.-uDrain)*(1.-uGloom)*(m*vec3(1.05,1.10,1.06)*(.42+.55*cr)*(1.-.72*cl)+vec3(.050,.062,.078)*exp(-(1.-a)*170.)+vec3(.016,.021,.028)*exp(-(1.-a)*16.)*(.5+cl));vec2 z=normalize(toC(d.xz)-uPl.xy);float an=atan(z.x,-z.y),h1_=.10+.085*noise(vec2(an*2.6,3.))+.035*noise(vec2(an*9.,7.)),h2_=.05+.07*noise(vec2(an*4.3+9.,1.))+.022*noise(vec2(an*31.,2.));vec3 hz=haze(d);c=mix(c,hz*.92+vec3(.0008,.0010,.0013),uLune*smoothstep(.006,-.006,d.y-h1_));c=mix(c,hz*.84,uLune*smoothstep(.005,-.005,d.y-h2_));}else c+=vec3(.05,.012,.008)*smoothstep(.55,.9,cl)*exp(-d.y*3.);
+        if(uLune>.001){float a=dot(d,uLuneD),m=smoothstep(.99885,.99905,a);vec3 q=d-uLuneD;float cr=noise(q.xy*46.+q.z*31.)*.6+noise(q.xy*110.+3.)*.4;c+=uLune*(1.-uDrain)*(1.-uGloom)*(m*vec3(1.05,1.10,1.06)*(.42+.55*cr)*(1.-.72*cl)+vec3(.050,.062,.078)*exp(-(1.-a)*170.)+vec3(.016,.021,.028)*exp(-(1.-a)*16.)*(.5+cl));vec2 z=normalize(toC(d.xz)-uPl.xy);float an=atan(z.x,-z.y),h1_=.10+.085*noise(vec2(an*2.6,3.))+.035*noise(vec2(an*9.,7.)),h2_=.05+.07*noise(vec2(an*4.3+9.,1.))+.022*noise(vec2(an*31.,2.));vec3 hz=haze(d);c=mix(c,hz*.92+vec3(.0008,.0010,.0013),uLune*smoothstep(.006,-.006,d.y-h1_));c=mix(c,hz*.84,uLune*smoothstep(.005,-.005,d.y-h2_));}else c+=vec3(.05,.012,.008)*smoothstep(.55,.9,cl)*exp(-d.y*3.)*(1.-smoothstep(0.,.05,uMist));
         float k=uDomR>.01?smoothstep(20.,75.,uDomR):0.;float ed=fbm(d.xz*3.+d.y*4.)*.5;k=smoothstep(ed,ed+.45,smoothstep(8.,95.,uDomR)*1.5-d.y*.3);vec3 cs=cosmos(d);c=mix(c,cs,k)+vec3(.8)*k*(1.-k)*.7;
         gl_FragColor=vec4(c,1.);}`
     });
@@ -94,7 +94,7 @@ class City {
             alb=textureGrad(uShop,f,dsx,dsy).rgb;vec3 x=textureGrad(uShopN,f,dsx,dsy).rgb;nt=vec3(x.xy*2.-1.,1.);em=clamp(x.z*2.-1.,0.,1.);gl=smoothstep(.15,.33,x.z)*(1.-smoothstep(.40,.5,x.z));
           }
         }
-        alb*=alb;alb*=.62+.70*fbm(q*.21+vS*3.);alb*=.55+.45*smoothstep(0.,1.4,y);float lu=dot(alb,vec3(.33));alb=mix(alb,vec3(lu),.12);
+        alb*=alb;alb*=.62+.70*fbm(q*.21+vS*3.);alb*=.55+.45*smoothstep(0.,1.4,y);if(abs(N.y)<.5){alb*=mix(mix(.20,1.,aoG(toC(vW.xz)+N.xz*.10)),1.,smoothstep(-.02,1.3,y));nt.xy+=dtA(alb,q,dist,1.-gl)*.40;}float lu=dot(alb,vec3(.33));alb=mix(alb,vec3(lu),.12);
         vec3 n=rotW(normalize(T*nt.x*1.3+vec3(0.,nt.y*1.3,0.)+N));N=rotW(N);
         vec3 L=AMB(n)+street(vW,n)+vec3(.030,.013,.008)*exp(-abs(y-9.)*.16)*(1.-uDrain),tor=torch(vW,n),v=normalize(cameraPosition-vW),r=reflect(-v,n);
         vec3 c=alb*(L*1.15+AMB(n)*1.1+tor*1.35);c+=envR(vW,r,18.)*(.02+.22*pow(1.-max(dot(n,v),0.),4.))*(1.-gl);
@@ -222,16 +222,15 @@ class City {
     for (const [x, z] of [[-3.4, -11.5], [5.2, -21], [-6, -26]]) { add(at(cyl(.62, .62, .03, 28), x, .012, z), '#3a4140'); add(at(new THREE.TorusGeometry(.5, .025, 5, 28), x, .03, z, 1.57), '#59615e'); for (let k = -2; k < 3; k++) add(at(box(.9 - Math.abs(k) * .13, .02, .05), x, .035, z + k * .17), '#59615e'); }
     // 护栏、散落的伞与路锥
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (12.8 + i * 0), z = -30 - i * 2.2; add(at(box(.08, .9, .08), x, .45, z), '#a9aba2'); add(at(box(.07, .07, 2.2), x, .85, z - 1.1), '#a9aba2'); add(at(box(.07, .07, 2.2), x, .5, z - 1.1), '#a9aba2'); }
-    for (const [x, z] of [[-7.4, -8], [7.8, -7.4], [8.6, -20], [-8.8, -30]]) { const g = merge([paint(at(cyl(.04, .24, .72, 14), 0, .38, 0), '#7a3318'), paint(at(cyl(.11, .15, .15, 14), 0, .45, 0), '#8b877c'), paint(at(box(.52, .05, .52), 0, .03, 0), '#5a2614')]); at(g, 0, 0, 0, x > 8 ? 1.5 : 0, rnd(6), 0); at(g, x, x > 8 ? .24 : 0, z); p.push(g); }
+    for (const [x, z] of [[-7.4, -8], [7.8, -7.4], [8.6, -20], [-8.8, -30]]) p.push(PRP('cone', x, x > 8 ? .17 : 0, z, x > 8 ? 1.38 : 0, rnd(6), 0, 1.02));
     for (const [x, z, r, k] of [[-19.4, -22.55, 0, 0], [20.5, -22.55, 0, 1], [21.62, -22.55, 0, 2], [-8.6, -48.4, 0, 2]]) { p.push(Street.vend(this.root, x, z, r, k)); if (k < 2) this.lights.push({ p: [x, 1.35, z + 1.1], c: [.68, .87, .95], k: .20, cone: 0, f: k ? 3 : 0, h: 3.4 }); } this.lights.push({ p: [-8.6, 1.35, -47.3], c: [.58, .74, .80], k: .20, cone: 0, f: 0, h: 3.2 }); const cm = solid(0, .8); cm.side = THREE.DoubleSide; cm.uniforms.uFold.value = 1; this.solidM = cm; this.root.add(new THREE.Mesh(merge(p), cm)); this.trim = null;
   }
   /* 弃车、垃圾袋、瓦砾、路障：这条街是匆忙逃空的 */
   wrecks(p) {
     const car = (x, z, ry, col, o = {}) => { const g = Street.car(col, o); if (o.roll) at(g, 0, .80, 0, 0, 0, o.roll); p.push(at(g, x, 0, z, 0, ry)); };
     car(-8.8, -14.2, .62, '#23292d', { door: 1 }); car(8.9, -18.5, -2.5, '#4a1613'); car(-10.4, -27, -.18, '#8f908a', { roll: 1.62 }); car(6.4, -33, 1.9, '#1b2b3a', { door: 1 }); car(-4.55, -38, .20, '#a7a69c', { lit: 2 }); car(11.2, -41, .05, '#2c2e2e', { hood: 1 }); car(2.6, -56, .3, '#3a2a22');
-    const blob = (r, sq, col) => { const g = new THREE.IcosahedronGeometry(r, 2), a = g.attributes.position, s = rnd(50); for (let i = 0; i < a.count; i++) { const v = V3(a.getX(i), a.getY(i), a.getZ(i)), n = 1 + .26 * Math.sin(v.x * 7 / r * .4 + s) * Math.cos(v.y * 9 / r * .4 + s * 2) + .12 * Math.sin(v.z * 19 / r * .4 + s); v.multiplyScalar(n); a.setXYZ(i, v.x, Math.max(-r * .55, v.y * sq), v.z); } g.computeVertexNormals(); return paint(g, col); };
-    for (const [x, z, n] of [[-11.2, -8.5, 6], [11.4, -11, 5], [-11.6, -20, 5], [10.9, -25.5, 6], [-6, -31, 3]]) for (let i = 0; i < n; i++) { const r = rnd(.24, .42); p.push(at(blob(r, .8, ['#0b0d0e', '#101315', '#1a1b17'][i % 3]), x + rnd(-1, 1), r * .5, z + rnd(-1.1, 1.1), 0, rnd(6))); }
-    for (const [x, z, n, w] of [[4.2, -15.5, 16, 1.6], [-4.4, -22.5, 20, 2], [9.6, -9.2, 12, 1.2], [-1, -34, 18, 2.4]]) for (let i = 0; i < n; i++) { const r = rnd(.05, .24); const st = new THREE.IcosahedronGeometry(r, r > .15 ? 2 : 1), A = st.attributes.position, q = rnd(9); for (let k = 0; k < A.count; k++) { const x = A.getX(k) / r, y = A.getY(k) / r, z = A.getZ(k) / r, n = .62 + .34 * noise1((x * 2.1 + y * 1.3 + z * 1.7) * 1.5 + q) + .16 * noise1((x * 4 - y * 5 + z * 3) * 1.6 + q); A.setXYZ(k, x * n * r * 1.15, y * n * r * .72, z * n * r); } st.computeVertexNormals(); p.push(at(paint(st, ['#7b7c75', '#8a867c', '#66675f'][i % 3]), x + rnd(-w, w), r * .5, z + rnd(-w, w) * .8, rnd(3), rnd(3), 0)); }
+    for (const [x, z, n] of [[-11.2, -8.5, 6], [11.4, -11, 5], [-11.6, -20, 5], [10.9, -25.5, 6], [-6, -31, 3]]) for (let i = 0; i < n; i++) p.push(PRP('bag' + Math.floor(rnd(4)), x + rnd(-1, 1), 0, z + rnd(-1.1, 1.1), 0, rnd(6.283), 0, rnd(.62, 1)));
+    for (const [x, z, n, w] of [[4.2, -15.5, 16, 1.6], [-4.4, -22.5, 20, 2], [9.6, -9.2, 12, 1.2], [-1, -34, 18, 2.4]]) for (let i = 0; i < n; i++) { const a = rnd(6.283), r = w * Math.sqrt(Math.random()); p.push(PRP('rub' + (i < 2 ? 0 : i < 5 ? 1 : i < 10 ? 2 : 3), x + Math.cos(a) * r, 0, z + Math.sin(a) * r, 0, rnd(6.283), 0, rnd(.7, 1.35), ['#5a574f', '#46443d', '#6d695f'][i % 3])); }
     for (let i = 0; i < 70; i++) { const g = new THREE.PlaneGeometry(rnd(.14, .34), rnd(.2, .42), 3, 3), a = g.attributes.position; for (let k = 0; k < a.count; k++) a.setZ(k, rnd(.05)); g.rotateX(-Math.PI / 2); g.computeVertexNormals(); p.push(paint(at(g, rnd(-12, 12), .025, -rnd(3, 40), 0, rnd(6)), ['#6b675c', '#57554d', '#7a7364'][i % 3])); } // 湿透的传单
     for (const [x, z, ry] of [[-5.0, -29.6, .1], [-7.7, -30.1, -.15], [5.6, -29.4, .3]]) { const G = [paint(at(box(2.5, .24, .05), 0, .98, 0), '#6f6a5c'), paint(at(box(2.5, .24, .05), 0, .58, 0), '#6f6a5c')]; for (let k = -2; k <= 2; k++) for (const y of [.58, .98]) G.push(paint(at(box(.26, .24, .056), k * .5, y, 0, 0, 0, 0), '#3e1510')); for (const s of [-1, 1]) for (const q of [-1, 1]) G.push(paint(at(box(.05, 1.25, .05), s * 1.05, .58, q * .22, q * .33), '#33383a')); p.push(at(merge(G), x, 0, z, 0, ry)); }
   }
@@ -257,7 +256,7 @@ class City {
       shader: {
         uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uRoad: { value: null }, uPit: { value: 0 } },
         vertexShader: `uniform mat4 textureMatrix;varying vec4 vR;varying vec3 vW;void main(){vR=textureMatrix*vec4(position,1.);vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-        fragmentShader: COMMON + safe(/* glsl */`
+        fragmentShader: '#define FRAG\n' + COMMON + safe(/* glsl */`
         uniform sampler2D tDiffuse,uRoad;uniform float uPit;varying vec4 vR;varying vec3 vW;
         vec2 ripple(vec2 p,float t){ // 雨点溅起的涟漪
           vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(1.+float(k)*.63)+float(k)*5.3,i=floor(q),f=fract(q)-.5;float o=h21(i+float(k)*9.);float a=fract(t*.95+o);vec2 c=(h22(i+floor(t*.95+o))-.5)*.5;vec2 d=f-c;float l=length(d);s+=d/(l+.001)*sin((l-a*.45)*46.)*exp(-abs(l-a*.45)*24.)*(1.-a);}return s;}
@@ -290,6 +289,7 @@ class City {
           float bl=smoothstep(.655,.70,fbm(p*.42+31.)+.10*noise(p*5.))*smoothstep(1.5,5.,length(p));
           {vec2 a0=vec2(-2.6,-8.6),b0=vec2(3.6,-20.),ab=b0-a0;float h=clamp(dot(p-a0,ab)/dot(ab,ab),0.,1.);vec2 o=p-a0-ab*h;float w=dot(o,vec2(-ab.y,ab.x))/length(ab)+.35*sin(h*7.);float s1=smoothstep(.40,.10,abs(w))*smoothstep(.36,.62,noise(vec2(w*14.,h*5.))*.6+noise(p*3.)*.5)*step(.001,h)*step(h,.999)*(.45+.55*smoothstep(1.,.2,h));bl=max(bl,s1*.95);} // 有人被拖走了
           base=mix(base,vec3(.042,.0035,.0025)*(.6+.6*ag),bl*.88);wet=max(wet,bl*.75);
+          float gao=aoG(p);base*=mix(.14,1.,gao);
           vec2 rp=ripple(p*2.1,uRainT)*near*(1.-uFreeze)*(1.-dry);
           vec2 n=rp*.55*(.35+.65*wet)+mn*(1.-wet)*mix(1.1,.16,hall)*smoothstep(40.,8.,d)+(vec2(noise(p*1.7),noise(p*1.7+9.))-.5)*.05;
           vec3 v=normalize(cameraPosition-vW);float cv=max(v.y,0.),fw=.03+.97*pow(1.-cv,5.),fd=mix(.018,.055,hall)+mix(.40,.70,hall)*pow(1.-cv,4.),fr=mix(fd,fw,wet);
@@ -297,7 +297,7 @@ class City {
           vec3 r=vec3(0.);float jt=h21(gl_FragCoord.xy+fract(uTime)*47.),sp=mix(mix(.105,.028,hall),.010,wet);for(int i=0;i<6;i++){float o=(float(i)+jt)/6.;o=(o-.32)*sp*(.35+1.3*o);vec4 u2=vR;u2.xy+=(n*vec2(.045,.11)*(.35+near)+vec2((h21(vec2(float(i),jt))-.5)*sp*.10,-o))*vR.w;r+=min(texture2DProj(tDiffuse,u2).rgb,vec3(6.));}r*=.1667;
           vec3 nn=normalize(vec3(n.x,1.,n.y));vec3 L0=AMB(nn)*1.15+street(vW,nn);
           vec3 c=base*(L0+torch(vW,normalize(vec3(n.x*.6,1.,n.y*.6)))*2.1)+base*flash(vW,vec3(0,1,0))*2.4;
-          c+=r*fr*(1.-z*.3)*1.25;{vec3 tl;float tk=torchK(vW,tl);float hh=max(dot(nn,normalize(tl+v)),0.);c+=TORCH*tk*(pow(hh,110.)*wet*1.5+pow(hh,22.)*.10*(1.-wet));}
+          c+=r*fr*(1.-z*.3)*1.25*(.30+.70*gao);{vec3 tl;float tk=torchK(vW,tl);float hh=max(dot(nn,normalize(tl+v)),0.);c+=TORCH*tk*(pow(hh,110.)*wet*1.5+pow(hh,22.)*.10*(1.-wet));}
           {vec2 nl=rp*.45+mn*.10*(1.-wet)+(vec2(noise(p*2.3),noise(p*2.3+9.))-.5)*.16;vec3 rr=reflect(-v,normalize(vec3(nl.x,1.,nl.y*1.5)));rr.y*=.55;c+=envR(vW,normalize(rr),mix(9.,46.,wet))*fr*.62*(1.-walk*.3);}
           c+=(abs(rp.x)+abs(rp.y))*(.010+.05*dot(L0,vec3(.33)))*vec3(.9,1.,1.);
           c+=uViolet*base*vec3(.5,.08,1.2);

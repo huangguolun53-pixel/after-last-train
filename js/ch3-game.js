@@ -1,0 +1,14 @@
+/* 第三章接进主循环：载入、搭场景、脚步声 */
+const Chap3Mix = {
+  load3(cb = () => { }) {
+    if (this.ld3) { this.ld3cb = cb; return this.ld3; } this.ld3cb = cb; const say = k => this.ld3cb(k), wait = () => new Promise(r => setTimeout(r, 30));
+    return this.ld3 = (async () => {
+      const js = (n, f) => new Promise(y => { const s = document.createElement('script'); s.src = 'js/' + n + (document.querySelector('script[src*="ch3-game"]') || { src: '' }).src.replace(/^[^?]*/, ''); s.onload = () => y(f && f()); s.onerror = () => y(); document.head.append(s); }), snd = js('sounds3.js', () => this.sfx.load3 && this.sfx.load3()), uni = js('uni3.js');
+      { const src = Object.values(Gakko.fn).map(String).join('').replace(/\/\*[\s\S]*?\*\//g, '').replace(/ \/\/[^\n]*/g, ''), t = [...new Set(src.match(/[\u3040-\u30ff\u4e00-\u9fff\uff10-\uff19]/g) || [])].join(''); if (document.fonts) await Promise.race([Promise.all(['900 104px "Noto Serif SC"', '900 104px "Noto Sans SC"', '700 104px "Noto Sans SC"'].map(f => document.fonts.load(f, t).catch(() => { }))), new Promise(r => setTimeout(r, 4000))]); }
+      await js('props3.js'); await js('props4.js'); await ST3.load(k => say(.60 * k)); await wait(); this.city.game2 = this; this.k3 = new Gakko(this.city.south); this.k3.game = this; this.k3.phone2 = this.phone; this.k3.root2.visible = false; await Shade.load(3, this.k3.root2, this.phone); say(.76); await wait(); await uni; this.foes3(); this.tale.init3(); this.radar.init3(); say(.82); await wait();
+      const R = this.k3.root2, T = []; R.traverse(o => { if (o.isMesh) for (const u of Object.values(o.material.uniforms || {})) if (u.value && u.value.isTexture && !T.includes(u.value)) T.push(u.value); }); for (const t of T) { this.R.initTexture(t); if (t.image instanceof HTMLImageElement) t.source.data = null; await wait(); } say(.90);
+      const vis = R.visible, sc = this.scene, tmp = [], K = this.k3, mv = [K.motes.visible, K.fall.visible]; R.visible = K.motes.visible = K.fall.visible = true; for (const t of ['mann', 'yuki', 'sensei', 'jelly']) if (FOES[t]) { this.uni3 = 1; const f = new FOES[t](this, t, 0, -12, 1); this.uni3 = 0; f.born = 9; tmp.push(f); } try { const lay = this.cam.layers.mask; this.cam.layers.enableAll(); if (this.R.compileAsync) await Promise.race([this.R.compileAsync(sc, this.cam), new Promise(r => setTimeout(r, 12000))]); this.cam.layers.mask = lay; } catch (e) { console.warn('warm3', e); } tmp.forEach(f => f.remove());[K.motes.visible, K.fall.visible] = mv; R.visible = vis; say(.96); await snd; say(1); this.ok3 = 1;
+    })();
+  },
+  foot3(pan) { const P = this.world.P, K = this.k3, u = P.x - U3, s = K.surf(u, P.z); if (s === 'zs' && !K.inn) K.tread(P.x, P.z, this.world.yaw, pan > 0 ? 1 : -1); this.sfx.play(s, { v: { zv: .24, zw: .28, zg: .24, zt: .24, zs: .38, zi: .30 }[s] || .2, pan, j: .09 }); }
+};

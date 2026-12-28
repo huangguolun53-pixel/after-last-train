@@ -1,20 +1,30 @@
 /* 共享的渲染基础：全局 uniform、雾与“归墟”的世界着色、几何体拼装工具 */
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/* 取一张贴图：网络断断续续的时候自己多试几次，不会因为少了一张就整场都是糊的。
+   地址后面跟着和脚本一样的版本号，更新以后不会拿到旧图 */
+const Pics = { n: 0, d: 0, v: (document.querySelector('script[src*="core.js"]') || { src: '' }).src.replace(/^[^?]*/, '') };
+const pic = async u => {
+  Pics.n++; for (let k = 0; ; k++) try { const i = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('tex ' + u)); i.src = u + Pics.v; }); Pics.d++; return i; } catch (e) { if (k > 4) { Pics.d++; throw e; } await new Promise(r => setTimeout(r, [400, 1000, 2000, 4000, 7000][k])); }
+};
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 
+/* 搭场景时换成固定的随机数：每次搭出来都一模一样，才能用上 Blender 里烘好的阴影 */
+const RS = { r0: Math.random, s: 0, on(n) { this.s = n; Math.random = () => { this.s = (this.s * 48271) % 2147483647; return this.s / 2147483647; }; }, off() { Math.random = this.r0; this.s = 0; }, iso(k, f) { if (!this.s) return f(); const s = this.s; let h = 7; for (const c of k) h = (h * 131 + c.charCodeAt(0)) % 2147483629; this.s = h + 1; const v = f(); this.s = s; return v; } };
+const TEX1 = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 const G = {   // 所有材质共用同一份 uniform
+  uDt: { value: TEX1(128, 128, 158, 0) }, uAoT: { value: TEX1(255, 255, 255, 255) }, uAoR: { value: new THREE.Vector4(0, 0, 0, 0) },
   uTime: { value: 0 }, uRainT: { value: 0 }, uFreeze: { value: 0 },
   uDomR: { value: 0 }, uFlashP: { value: V3() }, uFlashC: { value: V3() },
-  uK1: { value: V3(0, 0, 1) }, uK2: { value: V3(0, 1, 0) }, uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uMist: { value: 0 }, uLune: { value: 0 }, uLuneD: { value: V3(0, 1, 0) }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
+  uK1: { value: V3(0, 0, 1) }, uK2: { value: V3(0, 1, 0) }, uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uMist: { value: 0 }, uLune: { value: 0 }, uDm: { value: 1 }, uLuneD: { value: V3(0, 1, 0) }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
   uTorP: { value: V3(.3, 1.5, 0) }, uTorD: { value: V3(0, 0, -1) }, uTor: { value: 1 }
 };
 
 const COMMON = /* glsl */`
 uniform vec3 uK1,uK2;vec3 kt(vec3 c){float w=min(c.r,min(c.g,c.b));vec3 d=c-w;return vec3(w+d.r,w,w)+d.b*uK1+d.g*uK2;}
-uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD,uLuneD;uniform float uMist,uLune;
+uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD,uLuneD;uniform float uMist,uLune,uDm;
 vec2 toC(vec2 p){return vec2(uPl.z*p.x+uPl.w*p.y,-uPl.w*p.x+uPl.z*p.y)+uPl.xy;}   // 画面坐标 → 城市坐标
 float inR(vec2 p,vec4 r){return step(r.x,p.x)*step(p.x,r.y)*step(r.z,p.y)*step(p.y,r.w);}
 float flatK(vec2 p){return max(max(max(inR(p,vec4(11.8,22.5,30.2,42.4)),max(inR(p,vec4(-16.6,-9.6,104.4,118.4)),inR(p,vec4(-12.4,-6.6,118.4,122.5)))),max(inR(p,vec4(5.2,22.4,42.4,45.6)),inR(p,vec4(19.2,22.4,45.6,59.)))),max(inR(p,vec4(12.8,19.2,55.8,59.)),inR(p,vec4(12.8,16.,59.,62.))));}
@@ -29,6 +39,11 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 vec2 h22(vec2 p){float n=h21(p);return vec2(n,h21(p+n+3.1));}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}
+#ifdef FRAG
+uniform sampler2D uDt,uAoT;uniform vec4 uAoR;
+float aoG(vec2 p){vec2 u=(p+uAoR.xy)*uAoR.zw;return uAoR.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.?1.:texture2D(uAoT,u).r;} // 地面的环境光遮蔽：Blender 里从上往下烘的一张图，按城市坐标取
+vec2 dtA(inout vec3 a,vec2 q,float d,float k){vec4 D=texture2D(uDt,q*1.25),E=texture2D(uDt,q.yx*.31+.3);float n=smoothstep(9.,1.5,d)*k;a*=mix(1.,.46+.86*D.z,n)*mix(1.,.70+.48*E.z,k*.8);a=mix(a,a*vec3(.52,.46,.38),E.w*.42*k);return (D.xy*2.-1.)*n+(E.xy*2.-1.)*.45*k*smoothstep(26.,6.,d);} // 近看的划痕、麻点、积灰
+#endif
 const vec3 VOID=vec3(.0016,.0015,.0017);   // 归墟的底色：近乎纯黑的漆面
 float sinkK(vec3 w){float k=uDomR>.01?smoothstep(0.,24.,uDomR-length(w.xz)-2.):0.;return uGloom>.01?max(k,smoothstep(.20,.92,uGloom)*max(uIn,smoothstep(-20.,-30.,w.z)*smoothstep(46.,34.,abs(w.x)))):k;}   // 城市折进地面
 float stars(vec3 d,float s,float cut){ // 圆的星点，最亮的几颗带十字星芒
@@ -59,13 +74,13 @@ vec3 torch(vec3 wp,vec3 n){vec3 l;float k=torchK(wp,l);return TORCH*k*max(dot(n,
 /* 街上真实存在的光源：四盏钠灯、三台售货机、一辆还亮着车灯的弃车。楼、路、车、僵尸都由它们照亮 */
 const vec3 SOD=vec3(1.,.50,.17),COOL=vec3(.72,.92,1.),HEAD=vec3(1.,.90,.72);
 float vendF(float k){return k<.5?1.:k<1.5?uLf.w:.9;}
-vec3 AMB(vec3 n){return uLune*(1.-.94*uIn)*(1.-.55*uDark)*(1.-uGloom)*(1.-uDrain*.7)*vec3(.030,.041,.058)*max(dot(n,uLuneD)*.85+.15,0.)+vec3(.0066,.0088,.0114)*(.62+.38*n.y)*(1.-.68*uDark)*(1.+.55*uLit)+uBolt*vec3(.30,.38,.54)*(.045+.62*pow(max(dot(n,vec3(-.60,.50,.62)),0.),1.6));}
+vec3 AMB(vec3 n){return uDm*uLune*(1.-.94*uIn)*(1.-.55*uDark)*(1.-uGloom)*(1.-uDrain*.7)*vec3(.030,.041,.058)*max(dot(n,uLuneD)*.85+.15,0.)+uDm*vec3(.0066,.0088,.0114)*(.62+.38*n.y)*(1.-.68*uDark)*(1.+.55*uLit)+uBolt*vec3(.30,.38,.54)*(.045+.62*pow(max(dot(n,vec3(-.60,.50,.62)),0.),1.6));}
 vec3 headE(vec3 wp,vec3 n){vec3 d=wp-uHP;float L=length(d);d/=L;return HEAD*uLf.z*smoothstep(.955,.997,dot(d,uHD))*max(dot(n,-d)*.9+.1,0.)*7./(1.+L*L*.010);}
 // 燎原：火海从脚下往上照，墙根最亮，越高越暗，忽明忽暗
 vec3 fireE(vec3 w,vec3 n){if(uFire<.003)return vec3(0.);float k=uFire*smoothstep(uFireR+3.,uFireR-5.,length(w.xz)),y=max(w.y,0.),f=.74+.42*noise(vec2(w.x*.19+uTime*2.1,w.z*.19-uTime*1.7));return vec3(1.,.235,.032)*k*f*(.52*exp(-y*.055)*(.52-.48*n.y)+.55*exp(-y*.50));}
 vec3 street(vec3 wp,vec3 n){
   vec3 E=headE(wp,n);for(int i=0;i<7;i++){vec3 d=uLP[i].xyz-wp;float q=dot(d,d)+.02;vec3 l=d*inversesqrt(q);E+=uLC[i].rgb*mix(1.,smoothstep(.10,.80,l.y),uLC[i].w)*max(dot(n,l)*.86+.14,0.)/(1.+q*uLP[i].w);}
-  return E*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark)+fireE(wp,n);}
+  return E*uDm*(1.-uDrain*.92)*(1.-uGloom)*(1.-uDark)+fireE(wp,n);}
 // 反射方向上能看见什么：低空的雾光、几盏灯、远处零星的窗
 vec3 envR(vec3 wp,vec3 r,float s){
   float g=(s+8.)*.0085;vec3 c=mix(vec3(.0030,.0040,.0052),vec3(.012,.015,.018),smoothstep(-.12,.10,r.y)*smoothstep(1.,.12,r.y)),q=vec3(0.);
@@ -140,6 +155,7 @@ void main(){
   float streak=smoothstep(.55,.9,noise(vec2(q.x*13.,q.y*.9)))*(1.-abs(n.y));
   a*=1.-nr*(.42*smoothstep(.40,.75,gr)+.30*streak+.10*fine);          // 污渍与雨水冲痕
   a=mix(a,a*1.35+.05,curv*nr*.55*smoothstep(.35,.6,gr));              // 棱边磨白
+  {vec2 nd=dtA(a,q,dist,step(vC.a,1.2)*(1.-step(vC.a,-1.5))*mix(1.,.45,step(vC.a,-.5)));vec3 q0=dFdx(vW),q1=dFdy(vW);vec2 s0=dFdx(q),s1=dFdy(q);vec3 a1=cross(q1,n),a0=cross(n,q0),T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y;float dm=max(dot(T,T),dot(B,B));if(dm>1e-20)n=normalize(n+(T*nd.x+B*nd.y)*inversesqrt(dm)*.55);}
   // 挂在表面的水珠
   vec2 g=q*17.,ci=floor(g),cf=fract(g)-.5;float cr=.12+.24*h21(ci+3.);vec2 co=(h22(ci)-.5)*.45;
   float bd=length((cf-co)/vec2(1.,1.25))/cr,bead=step(.58,h21(ci+8.))*smoothstep(1.,.75,bd)*nr*uGloss*smoothstep(16.,6.,dist)*(1.-roofed(toC(vW.xz),vW.y-.2));
