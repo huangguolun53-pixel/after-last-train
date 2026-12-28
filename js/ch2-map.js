@@ -17,7 +17,7 @@ const U2 = 300, C2 = {
     grave: [[-21, 6.6, -246, -217], [5.2, 13.8, -241.2, -236]],
     tori: [[9.7, 13.4, -287, -240]],
     vil: [[12.6, 23.6, -240.8, -236.4], [16.3, 23.6, -246.6, -231.6], [20.9, 34.3, -252.6, -222.2]],
-    hut: [[24.7, 31.3, -258.2, -254.7], [27.35, 28.65, -256, -251.4]],
+    hut: [[24.7, 31.3, -258.2, -254.7], [27.25, 28.75, -256, -251.4]],
     jinja: [[-7, 30, -314, -285]]
   },
   block: [], kits: [[-9.6, -8.4], [-16.4, -51.4], [17.2, -74.2], [-17.6, -107.6], [11.6, -120], [-5.4, -142.6], [19.6, -151.6], [18.9, -174.4], [10.4, -188.2], [2.8, -192.4], [-10, -213], [-19.4, -244.6], [5.2, -218.6], [33.6, -251.6], [22.0, -223.0], [30.6, -255.2], [-5, -287.4], [28, -300]],
@@ -40,7 +40,7 @@ const IN2 = /^(gen|cor|hall|srv|bath|hut)$/; // 在屋里
 /* ---- 两章的数据 ---- */
 const CHS = {
   1: { N: NIGHTS, last: NIGHTS.length - 1, start: [0, 0, 0], W: { walk: W8.walk, block: W8.block, roof: W8.roof, zones: W8.zones, lift: W8.lift, kits: W8.kits, ammo: W8.ammo, grid: null }, notes: null,
-    go: { 1: '商店街正门锁着，跟着地上的箭头，从左后方的小巷绕过去', 2: '出口也锁着，从旁边那栋旧公寓里穿过去', 4: '末班车有一扇门开着，里面还亮着灯', 5: '往车尾走，最后一扇门没有锁', 6: '隧道塌了。左边亮着绿灯的门还能走', 7: '病房后面的走廊尽头，有一部电梯' } },
+    go: { 0: '00:24', 1: '商店街的栅栏升起来了一半，可以钻过去。左边那条小巷也通到里面', 2: '商店街尽头的栅栏升起来了，往前走就是站前广场。旁边旧公寓的门也开着，里面有把枪', 4: '末班车有一扇门开着，里面还亮着灯', 5: '往车尾走，最后一扇门没有锁', 6: '隧道塌了。左边亮着绿灯的门还能走', 7: '病房后面的走廊尽头，有一部电梯' } },
   2: { start: [U2, 14.5, 0], notes: C2.notes.map(q => ({ ...q, p: [q.u + U2, q.y, q.z] })), go: { 1: '站前只有一条路，往杉树林里走', 2: '田那头亮着灯，是一家旅馆', 3: '宴会厅后面有一条走廊，通往浴场', 4: '浴场的侧门开着，外面是后山', 5: '墓地旁边有一条路，通往山里的旧村', 6: '村口外面有一排鸟居。往里走' },
     W: { walk: [], block: C2.block, roof: [], zones: C2.zones.map(q => ({ ...q, x: q.u + U2 })), lift: { n: '', x: 0, z: 0, r: 1, lift: 1 }, kits: C2.kits.map(([u, z]) => [u + U2, z]), ammo: C2.ammo.map(([u, z]) => [u + U2, z]), grid: [U2 - 39, -336, 54, 240] },
     N: [ // 不管走到哪里，钟都停在 4:44
@@ -65,9 +65,9 @@ const ChapMix = {
   /* 换章：关卡表、地图、纸条、急救包整套换掉。第二章的场景第一次进去时才搭 */
   setChapter(n) { Shade.use(n); if (n > 1 && CHAP === 1) for (const k in Street.U) { const x = Street.U[k].value; if (k !== 'uRoad' && x && x.dispose) x.dispose(); } /* 第一章的大贴图先从显存里放掉，回来时会自己重新上传 */
     if (n === CHAP && this.chInit) return; this.chInit = 1; const S = this.city.south, W = this.world, T = this.tale; { const o = CHS[CHAP]; o.notes = o.notes || [...NOTES]; if (T && !o.nm) o.nm = T.nm; if (!o.kit) { o.kit = S.kit; o.am = S.am; } } const c = CHS[n]; CHAP = n; NIGHTS = c.N; LAST = c.last; Object.assign(W8, c.W); W.ok = W.dist2 = null; W.rk = undefined; W.root0 = -1; W.sl = null; W.gates = {}; W.lock = null; W.dy = 0;
-    const K = this.kx = n > 1 ? this['k' + n] : null; this.city.game2 = this; if (!c.kit) { c.kit = K ? K.kit : S.kit; c.am = K ? K.am : S.am; } for (const q of [1, 2, 3]) if (q !== n && CHS[q].kit) [...CHS[q].kit, ...CHS[q].am].forEach(m => { m.visible = false; }); S.kit = c.kit; S.am = c.am;
-    if (T) { if (!c.nm) { c.nm = n === 1 ? T.nm : T.paper(c.notes); } for (const q of [1, 2, 3]) if (CHS[q].nm) CHS[q].nm.forEach(m => { m.visible = q === n; }); T.nm = c.nm; NOTES.splice(0, NOTES.length, ...c.notes); }
-    this.amb2(n); G.uBolt.value = 0; G.uMist.value = 0; G.uLune.value = 0; this.city.vis1(n === 1); for (const q of [2, 3]) if (this['k' + q]) this['k' + q].root2.visible = n === q; if (this.radar) this.radar.chapter(n); document.body.dataset.ch = n; $('boss').textContent = CHN[n].b; $('pzT').textContent = CHN[n].p; if (n === 1 && this.city.rainMesh) { this.city.rainMesh.visible = true; S.inD = undefined; }
+    const K = this.kx = n > 1 ? this['k' + n] : null; this.city.game2 = this; if (!c.kit) { c.kit = K ? K.kit : S.kit; c.am = K ? K.am : S.am; } for (const q of [1, 2, 3, 4]) if (q !== n && CHS[q].kit) [...CHS[q].kit, ...CHS[q].am].forEach(m => { m.visible = false; }); S.kit = c.kit; S.am = c.am;
+    if (T) { if (!c.nm) { c.nm = n === 1 ? T.nm : T.paper(c.notes); } for (const q of [1, 2, 3, 4]) if (CHS[q].nm) CHS[q].nm.forEach(m => { m.visible = q === n; }); T.nm = c.nm; NOTES.splice(0, NOTES.length, ...c.notes); }
+    this.amb2(n); G.uBolt.value = 0; G.uAq.value.x = 0; G.uMist.value = 0; G.uLune.value = 0; this.city.vis1(n === 1); for (const q of [2, 3, 4]) if (this['k' + q]) this['k' + q].root2.visible = n === q; if (this.radar) this.radar.chapter(n); document.body.dataset.ch = n; $('boss').textContent = CHN[n].b; $('pzT').textContent = CHN[n].p; if (n === 1 && this.city.rainMesh) { this.city.rainMesh.visible = true; S.inD = undefined; }
   }
 };
 City.prototype.vis1 = function (on) { this.c1 = on; const S = this.south; S.north.visible = on; for (const k in S.zones) S.zones[k].visible = on; this.mirror.visible = on; if (this.rainMesh) this.rainMesh.visible = on; };

@@ -75,4 +75,4 @@ class Pyre {
   flame(i, c, s, k) { if (i >= this.bN) return; for (let j = 0; j < 2; j++) { const q = (i * 2 + j) * 4; this.b1[q] = c.x + (j ? .10 : -.06) * s; this.b1[q + 1] = c.y - (j ? .30 : 1.05) * s; this.b1[q + 2] = c.z; this.b1[q + 3] = (j ? 1.25 : 3.0) * s; this.b2[q + 2] = j ? .35 : -.45; this.b2[q + 3] = k * (j ? .55 : 1); } this.dirty = 1; }
   flush() { if (!this.dirty) return; this.dirty = 0; this.bf.geometry.attributes.aP.needsUpdate = this.bf.geometry.attributes.aA.needsUpdate = true; }
 }
-Pyre.T1 = .78; Pyre.T3 = 4.15; Pyre.TF = 5.9; /* 火灭 */ Pyre.TS = 5.45; /* 天黑 */ Pyre.TZ = 8.60; /* 最后一道雷 */ Pyre.TE = 9.75; Pyre.END = 16.6;
+Pyre.T1 = .78; Pyre.T3 = 4.15; Pyre.TF = 5.9; /* 火灭 */ Pyre.TS = 5.45; /* 天黑 */ Pyre.TZ = 15.40; /* 最后一道雷 */ Pyre.TE = 16.55; Pyre.END = 23.4;

@@ -1,7 +1,7 @@
 /* 设置：游戏、画面、声音、操作四栏。改了马上生效，记在这台设备的浏览器里。
    每一项：k 存的名字，d 默认值，t 控件（seg 几选一、range 滑块、sw 开关），f 怎么用上去 */
 const Keys = {
-  A: [['KeyW', '前进'], ['KeyS', '后退'], ['KeyA', '左移'], ['KeyD', '右移'], ['KeyE', '紫曜'], ['KeyQ', '归墟'], ['KeyG', '无灯寺'], ['KeyF', '燎原'], ['KeyV', '霜壁'], ['KeyR', '换弹'], ['KeyC', '换大招'], ['Digit1', '拿刀'], ['Digit2', '拿枪'], ['Tab', '大地图'], ['KeyM', '静音']], map: {},
+  A: [['KeyW', '前进'], ['KeyS', '后退'], ['KeyA', '左移'], ['KeyD', '右移'], ['KeyE', '紫曜'], ['KeyQ', '归墟'], ['KeyG', '无灯寺'], ['KeyF', '燎原'], ['KeyV', '霜壁'], ['KeyR', '换弹'], ['KeyC', '换大招'], ['KeyX', '查看、动手'], ['Digit1', '拿刀'], ['Digit2', '拿枪'], ['Tab', '大地图'], ['KeyM', '静音']], map: {},
   NM: { Tab: 'Tab', CapsLock: 'Caps', ShiftLeft: 'Shift', ShiftRight: 'R Shift', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' },
   // 按下的是哪个键 → 游戏里当成哪个键。默认键被挪走以后，原来那个键就不再管用
   of(c) { const m = this.map; for (const [a] of this.A) if (m[a] === c) return a; for (const [a] of this.A) if (a === c) return m[a] ? '' : a; return c; },

@@ -1,7 +1,7 @@
 /* 真实的接触阴影：场景每次用同一串随机数搭出来，导进 Blender 算好环境光遮蔽（build/aobake.py）。
    js/aoN.js 是每个顶点一个值，tex/aoN.webp 是地面的俯视图。手机上省掉逐顶点的那份 */
 const Shade = {
-  R: { 1: [46, 62, 92, 330], 2: [346 - 600, 318, 92, 344], 3: [24 - 600, 288, 66, 304] }, T: {},
+  R: { 1: [46, 62, 92, 330], 2: [346 - 600, 318, 92, 344], 3: [24 - 600, 288, 66, 304], 4: [22 - 900, 268, 50, 278] }, T: {},
   // 参与烘焙的网格：带顶点颜色、不透明、不是实例化的。顺序就是遍历顺序
   list(root) { const L = []; root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.noao && o.geometry.attributes.aC && o.geometry.attributes.aC.itemSize === 4 && o.material && o.material.uniforms && !o.material.transparent && o.geometry.attributes.position.count > 60) L.push(o); }); return L; },
   nat(m) { return /a0,b0,a1,b1/.test(m.fragmentShader); },

@@ -48,7 +48,7 @@ class Foe {
   }
   burn(k) {
     if (k === 'r' && this.z && !this.boss) return this.bone();
-    const dis = { value: 0 }, edge = { value: k === 'v' ? V3(.55, .22, 1.3) : k === 'i' ? V3(.30, .62, .90) : k === 'k' ? V3(.34, .012, .008) : V3(1.5, .30, .06) }, hot = { value: 0 }, cut = { value: new THREE.Vector4(0, 1, 0, 1e4) }; this.g.traverse(o => { if (!o.isMesh) return; const a = o.material; o.material = new THREE.ShaderMaterial({ vertexShader: a.vertexShader, fragmentShader: a.fragmentShader, defines: { CUT: 1 }, uniforms: { ...a.uniforms, uCut: cut, uDis: dis, uHot: hot, uEdge: edge }, side: THREE.DoubleSide }); o.layers.set(1); }); this.u.uHit.value = k === 'r' ? .5 : 0; this.bt = 0; this.bk = k; this.dis = dis; this.fd = Math.random() < .75 ? 1 : -.7; this.game.bodies.push(this);
+    const dis = { value: 0 }, edge = { value: k === 'v' ? V3(.55, .22, 1.3) : k === 'i' ? V3(.30, .62, .90) : k === 'k' ? V3(.34, .012, .008) : V3(1.5, .30, .06) }, hot = { value: 0 }, cut = { value: new THREE.Vector4(0, 1, 0, 1e4) }; this.g.traverse(o => { if (!o.isMesh) return; const a = o.material; o.material = new THREE.ShaderMaterial({ vertexShader: a.vertexShader, fragmentShader: a.fragmentShader, defines: { CUT: 1 }, uniforms: { ...a.uniforms, uCut: cut, uDis: dis, uHot: hot, uEdge: o.userData.hair ? { value: edge.value.clone().multiplyScalar(.05) } : edge }, side: THREE.DoubleSide }); o.layers.set(1); }); this.u.uHit.value = k === 'r' ? .5 : 0; this.bt = 0; this.bk = k; this.dis = dis; this.fd = Math.random() < .75 ? 1 : -.7; this.game.bodies.push(this);
   }
   ash(dt) { // 返回 true 表示烧完了
     if (this.bk === 'b') return this.cinder(dt); if (this.bk === 'c') return this.corpse(dt);

@@ -24,8 +24,8 @@ const TIDE = {
     if (s.t > 9 && !this.q0.length && !this.foes.some(f => !f.dead && !f.boss)) this.srg = null;
   };
   P0.next = function () { this.srg = null; return nx.call(this); }; P0.depart = function () { this.srg = null; return dp.call(this); }; P0.reset = function () { this.srg = null; G.uDm.value = 1; return rs.call(this); };
-  /* 全黑两秒：整章只留一次，而且要等走过一半以后 */
-  P0.stepVoid = function (raw) { if (!this.vo && (this.vd1 === CHAP || this.night < LAST * .45 || this.go)) return false; const v = this.vo, r = sv.call(this, raw); if (!v && this.vo) this.vd1 = CHAP; return r; };
+  /* 全黑两秒再贴脸：不再随机出现，只留剧情里的 */
+  P0.stepVoid = function (raw) { if (!this.vo) return false; const v = this.vo, r = sv.call(this, raw); if (!v && this.vo) this.vd1 = CHAP; return r; };
   P0.begin = function (...a) { this.vd1 = 0; return bg.apply(this, a); };
   /* 一直就暗的地方 */
   P0.stepDusk = function (raw) { const r = this.tale ? LANE.at(this.world.P.x, this.world.P.z) : '', t = this.dom || this.tem || this.sea || this.mode === 'title' ? 1 : (DUSK[r] || 1) * (this.tale && this.tale.dm || 1); G.uDm.value = lerp(G.uDm.value, t, 1 - Math.exp(-raw * 1.3)); };
@@ -49,7 +49,7 @@ Object.assign(Tale.prototype, {
 { const tk = Tale.prototype.tick, rs = Tale.prototype.reset; Tale.prototype.tick = function (raw, off) { tk.call(this, raw, off); if (CHAP === 1 && !off && !this.near && !(this.G.lurk || this.G.vo || this.G.bo || this.G.ult || this.G.dom || this.G.tem || this.G.sea)) this.dusk1(raw); }; Tale.prototype.reset = function () { rs.call(this); if (this.gs1) this.gs1.visible = false; this.dm = 1; }; }
 
 /* 一章比一章难：n 数量，h 速度，d 咬一口多疼，b 首领血量，r 到下一处时回多少血 */
-const HARDER = [null, { n: .88, h: .94, d: .78, b: 1.5, r: 45 }, { n: 1.25, h: 1.10, d: 1.10, b: 2.1, r: 30 }, { n: 1.20, h: 1.18, d: 1.25, b: 1.35, r: 22 }];
+const HARDER = [null, { n: 1.42, h: 1.10, d: 1.10, b: 2.1, r: 38 }, { n: 1.62, h: 1.20, d: 1.22, b: 2.5, r: 30 }, { n: 1.80, h: 1.30, d: 1.58, b: 1.9, r: 24 }];
 Game.prototype.cf = function (k) { return HARDER[CHAP] ? HARDER[CHAP][k] : 1; };
 /* 首领出场和倒下的时候，把故事往前推一步 */
 const BOSSL = { 1: ['站长翻开名单：还差一个人', '站长倒下了。名单上最后一个名字，是你'], 2: ['老板娘：那天晚上，我说过客满了', '老板娘倒下了。名册里夹着一张高中的合照，上面有你'], 3: ['班主任翻到最后一页：第四十四号', '你答了一声：到'] };

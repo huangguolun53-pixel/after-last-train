@@ -51,9 +51,12 @@ self.Gesture = (() => {
     const hit = segHit(l[5], l[8], l[9], l[12]) || segHit(l[6], l[8], l[10], l[12]), lift = (i, v) => { if (p[i] < v) { const k = (1 - v) / (1 - p[i] || 1); for (let a = 0; a < p.length; a++) p[a] = a === i ? v : p[a] * k; } };
     // 两根手指在画面里真的叠在一起，另两指收着：交叉。只是并在一起不算——握鼠标、按 W 键的手也是并着的
     if (low > .5 && rest < low - .2 && hit && near < .7 && p[2] > .25) lift(2, .60 + .3 * p[2]);
+    // 真人的手指一缠上，引擎常常只看得出“两根伸直的手指贴在一起”，看不出谁压着谁。所以再按手型认一次：食指中指伸直、指尖贴着，另两指明显收起来
+    const L = Math.hypot(l[0].x - l[9].x, l[0].y - l[9].y, (w[0].z - w[9].z) * 2) || 1, t2 = Math.hypot(l[8].x - l[12].x, l[8].y - l[12].y) / L, d2 = Math.hypot(l[7].x - l[11].x, l[7].y - l[11].y) / L, geo = step(.50, .80, low) * step(.16, .38, low - rest) * (1 - step(.32, .46, Math.min(t2, d2 * 1.05))) * (1 - step(.62, .85, near)) * step(.9, 1.35, Math.hypot(l[0].x - (l[8].x + l[12].x) / 2, l[0].y - (l[8].y + l[12].y) / 2) / L);
+    if (geo > .35 && p[3] < .5 && (p[2] > .02 || geo > .8)) lift(2, p[2] > .02 ? .42 + .32 * geo : .47);
     // 四根手指都卷紧：握拳
     if (Math.max(...e) < .34 && p[3] > .10) lift(3, .60 + .3 * p[3]);
-    const g = ['none', 'palm', 'cross', 'fist', 'none'][p.indexOf(Math.max(...p))]; return { g, e, near, tilt, p, f: p[3], tip: 0 };
+    const g = ['none', 'palm', 'cross', 'fist', 'none'][p.indexOf(Math.max(...p))]; return { g, e, near, tilt, p, geo, f: p[3], tip: 0 };
   }
 
   /* 是不是特意举起来的手：指根在手腕上方、整只手在画面里、不是贴着画面底边。
@@ -61,7 +64,7 @@ self.Gesture = (() => {
   function raised(l, a, g) {
     const L = Math.hypot(l[0].x - l[9].x, l[0].y - l[9].y) || 1, up = (l[0].y - l[9].y) / L; let out = 0; for (const p of l) if (p.x < -.01 || p.x > a + .01 || p.y < -.04 || p.y > 1.02) out++;
     if (g === 'fist') return L > .03 && l[0].y > l[9].y - .01 && l[9].y < .86 && out < 6; // 拳头常常正对着镜头，手腕和指根几乎叠着
-    return L > .055 && up > .42 && l[9].y < .86 && out <= (g === 'cross' ? 5 : 7) && (g !== 'cross' || (l[0].y - Math.min(l[8].y, l[12].y)) / L > 1.05);
+    return L > .050 && up > (g === 'cross' ? .32 : .42) && l[9].y < .88 && out <= 7 && (g !== 'cross' || (l[0].y - Math.min(l[8].y, l[12].y)) / L > .95);
   }
 
   /* 手指运动预测：用最近 5 帧的位移推算“画面真正显示出来的那一刻”手指在哪。
@@ -93,12 +96,12 @@ self.Gesture = (() => {
   class Slot {
     constructor(side) { this.side = side; this.seen = false; this.g = 'none'; this.v = {}; this.lost = 9; this.aim = new Aim(); this.f = { x: 0, y: 0 }; }
     update(raw, dt, cap) {
-      if (!raw) { this.lost += dt; if (this.lost > .28) { this.seen = false; this.g = 'none'; this.v = {}; this.hd = 0; this.hp = null; this.sp = 0; this.aim.reset(); } return; }
+      if (!raw) { this.lost += dt; if (this.lost > .28) { this.seen = false; this.g = 'none'; this.v = {}; this.hd = 0; this.cs = 0; this.hp = null; this.sp = 0; this.aim.reset(); } return; }
       this.lost = 0; this.seen = true; this.w = raw.w; this.l = raw.l; this.l0 = raw.l0; this.info = raw.c;
       // 每帧的把握按时间平滑：两帧看清就算数，单独一帧认错不会打断，也不会误放
       const k = 1 - Math.exp(-dt / .055), p = raw.c.p, v = this.v, H = this.hp || (this.hp = []), L0 = Math.hypot(raw.l[0].x - raw.l[9].x, raw.l[0].y - raw.l[9].y, (raw.w[0].z - raw.w[9].z) * 2) || .1; H.push([cap / 1000, raw.l[9].x, raw.l[9].y]); while (H.length > 2 && H[0][0] < cap / 1000 - .13) H.shift(); this.sp = Math.hypot(H[0][1] - raw.l[9].x, H[0][2] - raw.l[9].y) / L0 / Math.max(.05, cap / 1000 - H[0][0]); // 这一小段时间里手挪了多快（每秒几个手掌长）
       for (const [i, g] of [[1, 'palm'], [2, 'cross'], [3, 'fist']]) v[g] = (v[g] || 0) + ((raw.mute || !raw.up[g] ? 0 : p[i]) - (v[g] || 0)) * k;
-      const Q = api.tune, on = { palm: .56, cross: (raw.sure ? .56 : .76) + Q[0], fist: .52 + Q[0] }, top = v.palm > v.cross && v.palm > v.fist ? 'palm' : v.cross > v.fist ? 'cross' : 'fist';
+      const Q = api.tune, _c = this.cs = v.cross > .36 && v.cross > v.palm && v.cross > v.fist && this.sp < 6 ? Math.min(1, (this.cs || 0) + dt) : Math.max(0, (this.cs || 0) - dt * 3), on = { palm: .56, cross: Math.max(.42, (raw.sure || _c > .35 ? .56 : .74) - .16 * step(.12, .42, _c)) + Q[0], fist: .52 + Q[0] }, top = v.palm > v.cross && v.palm > v.fist ? 'palm' : v.cross > v.fist ? 'cross' : 'fist';
       if (this.g !== 'none' && v[this.g] < .30) this.g = 'none'; 
       // 大招要举稳了保持一小会儿：手指张合的半路上会有一瞬间像交叉、像握拳，那一瞬间不算
       const need = { palm: 0, cross: .15 * Q[1], fist: .10 * Q[1] }[top]; if (v[top] > on[top] && this.sp < 6) { this.hd = this.hk === top ? this.hd + dt : 0; this.hk = top; } else this.hd = Math.max(0, (this.hd || 0) - dt);
@@ -122,7 +125,7 @@ self.Gesture = (() => {
     const O = H.filter(h => h.open), was = PR.on; let hit = 0;
     if (O.length > 1) { const [a, b] = O, L = (a.L + b.L) / 2, d = Math.hypot(a.x - b.x, a.y - b.y) / L; PR.in = d < PR.d - .02 || t - PR.two > .3 ? (d < PR.d - .02 ? 1 : 0) : PR.in; PR.d = d; { const y = (a.y + b.y) / 2; PR.vy = t - PR.two < .2 ? lerp1(PR.vy || 0, (y - PR.y) / Math.max(dt, .01), .5) : 0; PR.y = y; } PR.x = (a.x + b.x) / 2; PR.L = L; PR.two = t; if (d < .95 && Math.abs(a.y - b.y) < .5 * L) hit = 1; }
     else if (t - PR.two < .55 && PR.d < 2.3 && PR.in) { const h = H[0]; if (!h ? PR.y < .82 && PR.y > .08 && !(PR.vy > .7) : h.open && Math.hypot(h.x - PR.x, h.y - PR.y) < .75 * PR.L) hit = 1; }
-    const q = H.length === 1 && C[0] ? C[0].p[4] || 0 : 0, s = O[0]; PR.thin = q > .62 || s && s.w < .42 && q > .3 ? Math.min(5, PR.thin + 1) : Math.max(0, PR.thin - .7); if (PR.thin >= 3) hit = 1; // 只看得见一只手：判断它是不是两手合在一起的样子
+    const xx = C[0] && (C[0].p[2] > .45 || C[0].geo > .5), q = H.length === 1 && C[0] && !xx ? C[0].p[4] || 0 : 0, s = xx ? null : O[0]; PR.thin = q > .62 || s && s.w < .42 && q > .3 ? Math.min(5, PR.thin + 1) : Math.max(0, PR.thin - .7); if (PR.thin >= 3) hit = 1; // 只看得见一只手：判断它是不是两手合在一起的样子
     PR.k = hit ? (PR.k || 0) + 1 : 0; if (PR.k >= 2 || hit && O.length < 2) PR.on = 1; // 看清楚一次就算
     if (PR.on) { const apart = O.length > 1 && PR.d > 1.35, other = H.length && !O.length; PR.lost = hit || O.length && !apart ? 0 : PR.lost + dt * (apart || other ? 2 : 1); if (PR.lost > .5) { PR.on = 0; PR.two = -9; PR.thin = 0; } }
     if (!was && PR.on && (busy.L || busy.R)) { PR.on = 0; PR.k = 0; } // 手还在鼠标或键盘上，就不可能是合十

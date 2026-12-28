@@ -18,13 +18,13 @@ const G = {   // 所有材质共用同一份 uniform
   uDt: { value: TEX1(128, 128, 158, 0) }, uAoT: { value: TEX1(255, 255, 255, 255) }, uAoR: { value: new THREE.Vector4(0, 0, 0, 0) },
   uTime: { value: 0 }, uRainT: { value: 0 }, uFreeze: { value: 0 },
   uDomR: { value: 0 }, uFlashP: { value: V3() }, uFlashC: { value: V3() },
-  uK1: { value: V3(0, 0, 1) }, uK2: { value: V3(0, 1, 0) }, uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uMist: { value: 0 }, uLune: { value: 0 }, uDm: { value: 1 }, uLuneD: { value: V3(0, 1, 0) }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
+  uK1: { value: V3(0, 0, 1) }, uK2: { value: V3(0, 1, 0) }, uDrain: { value: 0 }, uViolet: { value: 0 }, uDawn: { value: 0 }, uMono: { value: 0 }, uGloom: { value: 0 }, uBlack: { value: 0 }, uLf: { value: new THREE.Vector4(1, 1, 1, 1) }, uDark: { value: 0 }, uOutR: { value: 999 }, uFire: { value: 0 }, uFireR: { value: 0 }, uLit: { value: 0 }, uBolt: { value: 0 }, uIn: { value: 0 }, uBore: { value: new THREE.Vector4(0, 7, -21, 0) }, uBoreR: { value: 0 }, uMist: { value: 0 }, uLune: { value: 0 }, uDm: { value: 1 }, uLuneD: { value: V3(0, 1, 0) }, uAq: { value: new THREE.Vector4(0, 9, 1, 0) }, uPl: { value: new THREE.Vector4(0, 0, 1, 0) }, uLP: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 99, 0, 1)) }, uLC: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uHP: { value: V3(-4.05, .70, -35.7) }, uHD: { value: V3(.1980, -.045, .9792) },
   uTorP: { value: V3(.3, 1.5, 0) }, uTorD: { value: V3(0, 0, -1) }, uTor: { value: 1 }
 };
 
 const COMMON = /* glsl */`
 uniform vec3 uK1,uK2;vec3 kt(vec3 c){float w=min(c.r,min(c.g,c.b));vec3 d=c-w;return vec3(w+d.r,w,w)+d.b*uK1+d.g*uK2;}
-uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD,uLuneD;uniform float uMist,uLune,uDm;
+uniform float uMono,uTime,uRainT,uFreeze,uDomR,uDrain,uViolet,uDawn,uGloom,uBlack; uniform vec3 uFlashP,uFlashC,uTorP,uTorD;uniform float uTor,uFire,uFireR,uOutR,uLit,uDark,uBolt,uIn,uBoreR;uniform vec4 uBore,uLf,uPl,uLP[7],uLC[7];uniform vec3 uHP,uHD,uLuneD;uniform float uMist,uLune,uDm;uniform vec4 uAq;
 vec2 toC(vec2 p){return vec2(uPl.z*p.x+uPl.w*p.y,-uPl.w*p.x+uPl.z*p.y)+uPl.xy;}   // 画面坐标 → 城市坐标
 float inR(vec2 p,vec4 r){return step(r.x,p.x)*step(p.x,r.y)*step(r.z,p.y)*step(p.y,r.w);}
 float flatK(vec2 p){return max(max(max(inR(p,vec4(11.8,22.5,30.2,42.4)),max(inR(p,vec4(-16.6,-9.6,104.4,118.4)),inR(p,vec4(-12.4,-6.6,118.4,122.5)))),max(inR(p,vec4(5.2,22.4,42.4,45.6)),inR(p,vec4(19.2,22.4,45.6,59.)))),max(inR(p,vec4(12.8,19.2,55.8,59.)),inR(p,vec4(12.8,16.,59.,62.))));}
@@ -104,7 +104,10 @@ vec3 world(vec3 c,vec3 wp,float keep){
   if(!gl_FrontFacing)c=mix(c,vec3(.020,.030,.034),.8);c+=uEdge*(exp(cutD*30.)*2.6*uHot+smoothstep(.12,.0,ash-uDis*1.05)*step(.01,uDis)*.9);
 #endif
   vec3 v=wp-cameraPosition;float d=length(v);
-  vec3 hz=haze(v/d);c=mix(c,hz,1.-exp(-pow(d*.0165*(1.+.55*uMist),1.7)));if(uMist>.01&&keep<.95){vec2 q=toC(wp.xz);float g=exp(-max(wp.y,0.)*1.25)*(.18+1.35*noise(q*.15+vec2(uTime*.10,uTime*.045))*noise(q*.41-vec2(uTime*.06,0.)));g*=1.-exp(-d*.060);c=mix(c,hz*1.7+vec3(.003,.004,.005)*uLune,clamp(g*uMist*.80,0.,.80)*(1.-uIn*.9)*(1.-keep*.5));} {vec3 tl;c+=TORCH*torchK(cameraPosition+v*min(1.,9./d),tl)*.0042*smoothstep(4.,30.,d)*(1.-uGloom)*(1.-uDark);}
+  if(uAq.x>.001){vec2 q=toC(wp.xz);float cy=cameraPosition.y,yy=uAq.y,L=d,iw=step(wp.y,yy),zi=step(q.y,-138.85),ci=step(uPl.y,-138.85);if(zi*ci<.5)L*=zi+ci<.5?0.:clamp(mix(q.y+138.85,uPl.y+138.85,ci)/mix(q.y-uPl.y,uPl.y-q.y,ci),0.,1.);iw*=zi;if(cy<yy)L*=mix(clamp((yy-cy)/max(wp.y-cy,1e-3),0.,1.),1.,iw);else L*=iw*clamp((yy-wp.y)/max(cy-wp.y,1e-3),0.,1.); // 整间屋子泡在水里：红光先被吃掉，远处化进蓝绿，墙上爬着水纹
+    vec2 p=q*.8+wp.y*.42;float w1=abs(noise(p*1.5+uTime*.31)-.5),w2=abs(noise(p.yx*2.1-uTime*.26)-.5),ca=pow(max(0.,1.-(w1+w2)*2.3),4.);c=c*(1.+iw*uAq.w*ca*2.6)+iw*uAq.w*ca*vec3(.0008,.0042,.0044);
+    vec3 dv=v/d;float az=atan(dv.x,-dv.z);vec3 wc=vec3(.0014,.0150,.0178)*uAq.z*(.35+1.1*smoothstep(-.5,.9,dv.y))*(.75+.6*pow(noise(vec2(az*5.+uTime*.05,dv.y*1.4)),2.));c=mix(c*exp(-L*vec3(.17,.050,.042)*uAq.x),wc,(1.-exp(-L*.064))*uAq.x);}
+  vec3 hz=haze(v/d);c=mix(c,hz,(1.-exp(-pow(d*.0165*(1.+.55*uMist),1.7)))*(1.-.9*min(uAq.x,1.)));if(uMist>.01&&keep<.95){vec2 q=toC(wp.xz);float g=exp(-max(wp.y,0.)*1.25)*(.18+1.35*noise(q*.15+vec2(uTime*.10,uTime*.045))*noise(q*.41-vec2(uTime*.06,0.)));g*=1.-exp(-d*.060);c=mix(c,hz*1.7+vec3(.003,.004,.005)*uLune,clamp(g*uMist*.80,0.,.80)*(1.-uIn*.9)*(1.-keep*.5));} {vec3 tl;c+=TORCH*torchK(cameraPosition+v*min(1.,9./d),tl)*.0042*smoothstep(4.,30.,d)*(1.-uGloom)*(1.-uDark);}
   float k=domIn(wp);
   if(k>0.){
     c=mix(c,mix(c*vec3(.30,.42,.50),VOID,1.-exp(-d*.03)),k*(1.-keep));
