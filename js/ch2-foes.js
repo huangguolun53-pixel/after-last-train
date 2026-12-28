@@ -105,7 +105,7 @@ class Okami extends Foe {
   // 脖子和脸的位置都用城市坐标记着，这样你转身的时候它们不会跟着转
   L(v, o = V3()) { this.game.world.local(v.x, v.z, o); o.y = v.y; return o; }
   hitPoints() { const h = this.hw || (this.hw = V3()), d = this.mode === 'down' || this.mode === 'stun' ? 1.8 : 1.15, L = [{ p: h.clone(), r: .30 * OKS, foe: this, k: d }]; const P = this.nU.uP.value; for (let i = 5; i < NK - 2; i += 2) if (Math.abs(P[i].y - 1.4) < 2.2) L.push({ p: P[i].clone(), r: .20, foe: this, k: this.mode === 'coil' ? 1.5 : .8 }); L.push({ p: this.z.at('chest'), r: .42 * this.s, foe: this, k: .55 }); return L; }
-  reach() { let b = null, s = 1e9; for (const q of this.hitPoints()) { const d = FAR(q.p); if (d > 3.5 || q.p.z > .5 || q.p.y > 3.1) continue; const v = d / q.k; if (v < s) { s = v; b = q; } } return b; } // 刀够得着的那一处：脸、脖子或者身子
+  reach() { let b = null, s = 1e9; for (const q of this.hitPoints()) { const d = FAR(q.p); if (d > 4.4 || q.p.z > .5 || q.p.y > 3.1) continue; const v = d / q.k; if (v < s) { s = v; b = q; } } return b; } // 刀够得着的那一处：脸、脖子或者身子
   center(v = V3()) { return v.copy(this.g.position).add(this.c); }
   hurt(n, p, vio) { if (this.dead || n < 999 && this.mode === 'intro') return; if (this.mode === 'coil') { this.cut = (this.cut || 0) + n; if (this.cut > (this.game.wp === 'gun' ? 6 : 7.5)) this.stun(); } super.hurt(n, p, vio); if (!this.dead && this.game.t - (this.oc || -9) > 1.6) { this.oc = this.game.t; this.game.sfx.play('okhiss' + Math.floor(rnd(2)), { v: .55, pan: PAN(this.hw || this.g.position) }); } }
   stun() { this.mode = 'stun'; this.mt = 0; this.game.slowK = 0; this.game.sfx.play('okscream1', { v: 1.1, pan: 0 }); this.game.shake = Math.max(this.game.shake, .8); this.game.say('脖子被砍开了！趁现在'); }

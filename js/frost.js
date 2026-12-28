@@ -87,7 +87,7 @@ Foe.prototype.icy = function (dt) { // 冻着的每一帧
 const FrostMix = {
   icing() { return !!(this.frost && this.frost.cur); },
   // 这一帧要不要举起冰墙
-  wantIce() { const S = self.Gesture.slots, cam = this.input === 'cam' && Gesture.live; return this.dm ? this.dm.k === 'frost' && this.dm.t > 1.0 && this.dm.t < 4.2 : !!(this.mouse.ice || this.bIce || cam && this.camIce(S)); },
+  wantIce() { const S = self.Gesture.slots, cam = this.input === 'cam' && Gesture.live; return this.dm ? this.dm.k === 'frost' && this.dm.t > 1.0 && this.dm.t < 4.2 : !!(this.mouse.ice || this.keys.KeyV || this.bIce || cam && this.camIce(S)); },
   /* 两只手都在画面里时先等一小会儿：多半是正要合十，别抢着立墙 */
   camIce(S) { const l = S.L.seen && S.L.g === 'palm', r = S.R.seen && S.R.g === 'palm'; if (!l && !r) { this.pt0 = 0; return false; } if (!this.pt0) this.pt0 = this.t || .001; return !!(this.frost && this.frost.cur) || (this.t - this.pt0) > (l && r ? .32 : S.L.seen && S.R.seen ? .14 : 0); },
   inArc(p, r, a = 1.08) { const d = FAR(p); return d < r && (d < 1.1 && p.z < .6 || Math.abs(Math.atan2(p.x, -p.z)) < a); },
