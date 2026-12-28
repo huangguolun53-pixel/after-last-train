@@ -35,6 +35,7 @@ const Opt = {
       { p: 'ctrl', k: 'sens', d: 1, t: 'range', n: '转视角的灵敏度', a: [.3, 3, .1], w: v => v.toFixed(1), f: v => { g.sens = v; } },
       { p: 'ctrl', k: 'asens', d: 1, t: 'range', n: '开镜时的灵敏度', a: [.3, 2, .1], w: v => v.toFixed(1), f: v => { g.asens = v; } },
       { p: 'ctrl', k: 'adsm', d: 0, t: 'seg', n: '开镜方式', kb: 1, o: ['按住右键', '点一下右键'], s: ['松开就放下', '再点一下才放下'], f: v => { g.adsm = v; g.adsT = 0; } },
+      { p: 'ctrl', k: 'ges', d: 1, t: 'seg', n: '手势判定', o: ['灵敏', '标准', '严格'], s: ['比一下就放，偶尔会认错', '举稳了再放', '举得久一点才放，几乎不会自己放出来'], f: v => { self.Gesture.tune = [[-.14, .4], [0, 1], [.12, 2.2]][v]; } },
       { p: 'ctrl', k: 'inv', d: 0, t: 'sw', n: '上下反转', h: '鼠标往上推，视角往下看', kb: 1, f: v => { g.invY = v ? -1 : 1; } },
       { p: 'ctrl', t: 'keys', n: '按键', kb: 1 }
     ]);
@@ -85,6 +86,11 @@ const OptMix = {
     if (m > .0195) { s.bad++; s.good = 0; } else { s.bad = Math.max(0, s.bad - 1); if (m < .0178) s.good++; }
     if (s.bad >= (m > .034 ? 2 : 4) && s.t > s.off) { s.bad = 0; if (s.t - s.up < 9) s.need = Math.min(240, s.need * 2.5); if (lv <= 0) s.m0 = m; else if (lv >= 3 && s.m0 && m > s.m0 * .93) { s.off = s.t + 90; s.m0 = 0; s.good = 0; return this.setLv(0); } /* 降了也没用（比如系统限了帧数），那就别糊着 */ if (lv < 7) { s.w = .6; this.setLv(Math.min(7, lv + (m > .034 && lv >= 0 ? 2 : 1))); } }
     else if (s.good >= s.need && lv > (this.input === 'cam' || this.pr >= this.dp0 - .01 && lv <= 0 ? 0 : this.phone ? -1 : -2) && (this.go || this.foes.filter(f => !f.dead).length < 4)) { s.good = 0; s.up = s.t; s.w = .6; this.setLv(lv - 1); }
+  },
+  /* 用手玩的时候，手往往还放在鼠标和键盘上：食指中指并着，看上去就像在比交叉。
+     鼠标在动、按键按着的时候，那只手不可能同时在比手势，告诉识别那边先别认它 */
+  handsBusy() {
+    const B = self.Gesture.busy, M = this.mouse, K = this.keys, t = performance.now(); if (!B) return; if (M.bt || (M.mm || 0) > 4) this.mb0 = t; M.mm = (M.mm || 0) * .8; for (const k in K) if (K[k] && /^(Key[WASDQERFGCVXZT]|Tab|Shift|Control|Space|Digit)/.test(k)) { this.kb0 = t; break; } B.R = t - (this.mb0 || -1e9) < 260 ? 1 : 0; B.L = t - (this.kb0 || -1e9) < 160 ? 1 : 0;
   },
   stepFps(d) { if ($('fps').hidden) { this.fpN = this.fpT = 0; return; } this.fpN = (this.fpN || 0) + 1; this.fpT = (this.fpT || 0) + d; if (this.fpT > .5) { $('fps').textContent = Math.round(this.fpN / this.fpT) + ' FPS'; this.fpN = this.fpT = 0; } }
 };
