@@ -58,17 +58,8 @@ const OPEN1 = {
   *stop() { yield; }
 };
 /* ---- 剧情 ---- */
-QST[1][0] = [
-  { k: 'o1', n: '十字路口', x: 0, z: -40.5, r: 99, *f(T, G0, S) { const O = OPEN1; T.creep = .001; yield* T.shut5(1, 0, 2.6); T.creep = .62; G0.say('末班车已经开走了'); yield 3.6; S.play('suck', { v: .7, r: .6 }); for (let t = 0; t < 1; t += .025) { O.fz = t; if (t > .6 && !T.did.hs) { T.did.hs = 1; S.hollow(1); } yield .05; } O.fz = 1; yield .8; G0.say('雨停了。每一滴都停在半空，没有落下来'); yield 4.2; } },
-  { k: 'o2', n: '十字路口', x: 0, z: -31, r: 3.0, say: '前面的十字路口站满了人', *f(T, G0, S) { S.heart(); G0.say('没有一个人在动。有人刚抬起脚，有人刚撑开伞'); yield 4.4; } },
-  { k: 'o3', n: '十字路口', p: () => ({ x: OPEN1.cx(-23.5), z: -23.5 }), r: 2.4, *f(T, G0, S) { S.play('whisper', { v: .35, pan: -.7, rv: .5 }); G0.say('你从他们中间穿过去。他们身上没有体温'); yield 4.4; } },
-  { k: 'o4', n: '红色的伞', x: 0, z: -16.5, r: 1.9, act: '看看伞下面', say: '人群中间，有一把红色的伞', *f(T, G0, S) {
-      const O = OPEN1, U = FRZ5.uni(), W = G0.world; T.creep = .001; yield* T.look5(W.P.x, W.P.z + 5, .04); G0.say('伞下面没有人'); yield 2.6; S.play('pstop' in (S.B || {}) ? 'pstop' : 'toss0', { v: .5 }); for (let t = 0; t < 1; t += .05) { O.red.U5.uDrop.value = t * .9; yield .03; } S.play('stt1', { v: .6 }); yield 1.0; O.rl.off = true; O.lt.off = false; S.play('lding', { v: .7 }); G0.say('红绿灯变绿了'); yield 1.5; T.creep = .5; for (let t = 0; t < 1; t += .05) { U.uTurn.value = t; if (Math.random() < .55) S.play('crack' + Math.floor(rnd(3)), { v: .22 + .3 * t, pan: rnd(-.9, .9), r: rnd(1.1, 1.6) }); yield .028; } S.play('sting0', { v: .8, j: 0 }); G0.shake = Math.max(G0.shake, .4); yield .5; G0.say('所有人同时转过头，看着你'); S.heart(); yield 2.8; S.heart(); yield .7;
-      T.outAll5(1); S.power(0); S.breaker(2, 0); yield .9; S.play('ngasp', { v: .7, pan: -.8 }); O.um.U5.uDrop.value = 1; for (let i = 0; i < 9; i++) S.play('toss' + i % 2, { v: .22, pan: rnd(-.9, .9), at: i * .06, r: rnd(.8, 1.2) }); U.uGone.value = 1; O.off5(); yield .8; T.outAll5(0); S.power(1); S.flick(); S.hollow(0); O.fz = 0; O.lt.off = true; T.creep = 0; G0.say('人不见了，只剩下一地的伞'); S.play('stbolt0', { v: .5, rv: .5 }); yield 2.4; G0.calm = 0; } }
-];
 Object.assign(Tale.prototype, {
   outAll5(on) { G.uOutR.value = on ? -3 : 999; this.k = on ? .02 : 1; },
-  pro0_1() { const G0 = this.G; G0.world.set(0, -41.5, PI); OPEN1.on(); this.dip(1); },
   // 每帧：停住的雨、跟着你撑开的伞、手机的铃声
   open5(raw) {
     const O = OPEN1, G0 = this.G, P = G0.world.P, S = G0.sfx; if (CHAP !== 1 || SC5.cur) return;
