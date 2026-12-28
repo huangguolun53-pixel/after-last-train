@@ -12,12 +12,12 @@ const LoadMix = {
   swapCan() { return this.mode === 'play' && !!this.go && !(this.vo || this.ult || this.dom || this.tem || this.sea || this.lurk || this.bo || this.mug && this.mug.on || this.tale && (this.tale.creep || this.tale.ride)); },
   lack(k) {
     if (this.t - (this.lk0 || -99) < (this.input === 'cam' ? 7 : 1.6)) return; this.lk0 = this.t; this.sfx.deny();
-    this.say(ULTS[k].n + '没带在身上' + (this.swapCan() ? this.touchy ? '，点「换大招」换上' : '，按 C 换上' : this.night < LAST ? '，守完这一处可以换' : ''));
+    this.say(ULTS[k].n + '没带在身上' + (this.swapCan() ? this.touchy ? '，点「换大招」换上' : '，按 ' + Keys.label('KeyC') + ' 换上' : this.night < LAST ? '，守完这一处可以换' : ''));
   },
   swapInit() {
-    $('swL').innerHTML = Object.entries(ULTS).map(([k, u]) => `<button class="win" type="button" data-k="${k}" aria-pressed="false" style="--l:${u.l}"><u>带着</u><span class="glass"><img src="tex/k-${u.img}.webp" alt="" width="640" height="356"></span><span class="belt"></span><span class="tx"><span class="nm"><b>${u.n}</b><i>${u.key}</i></span><span class="ds"><em>${u.hand}</em>${u.d}</span></span></button>`).join('');
+    $('swL').innerHTML = Object.entries(ULTS).map(([k, u]) => `<button class="win" type="button" data-k="${k}" aria-pressed="false" style="--l:${u.l}"><u>带着</u><span class="glass"><img src="tex/k-${u.img}.webp" alt="" width="640" height="356"></span><span class="belt"></span><span class="tx"><span class="nm"><b>${u.n}</b><i data-kt="#" data-key="Key${u.key}">${u.key}</i></span><span class="ds"><em>${u.hand}</em>${u.d}</span></span></button>`).join('');
     $('swL').onclick = e => { const b = e.target.closest('.win'); b && this.swapPick(b.dataset.k); }; $('swGo').onclick = () => this.swapDone(); $('bC').onclick = () => this.swapOpen();
-    addEventListener('keydown', e => { if (!this.swp || e.repeat || e.ctrlKey || e.metaKey) return; const k = Object.keys(ULTS).find(k => e.code === 'Key' + ULTS[k].key); if (k) { this.sfx.click(); this.swapPick(k); } else if (e.code === 'KeyC') this.swapDone(); });
+    addEventListener('keydown', e => { if (!this.swp || e.repeat || e.ctrlKey || e.metaKey) return; const k = Object.keys(ULTS).find(k => Keys.of(e.code) === 'Key' + ULTS[k].key); if (k) { this.sfx.click(); this.swapPick(k); } else if (Keys.of(e.code) === 'KeyC') this.swapDone(); });
   },
   swapOpen() {
     const first = this.mode === 'play' && this.night === 0 && !this.go && !this.swd; if (this.swp || !first && !this.swapCan()) return;

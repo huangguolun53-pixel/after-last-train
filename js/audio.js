@@ -23,12 +23,12 @@ class Sound {
     if (this.c) { this.c.resume && this.c.resume(); return; }
     const C = self.AudioContext || self.webkitAudioContext; if (!ctx && !C) return; const c = this.c = ctx || new C();
     if (!ctx) for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => c.state === 'suspended' && c.resume()); // 浏览器中途挂起声音时，点一下就恢复
-    this.out = c.createGain(); this.out.gain.value = this.on ? .95 * this.vol : 0; // 母带：低频托底、高频一点空气感 → 轻压缩粘合 → 限幅，既响又不糊
+    this.mix = c.createGain(); this.mix.gain.value = this.on ? .95 * this.vol : 0; this.out = c.createGain(); this.um = c.createGain(); for (const k of ['out', 'um']) { this[k].gain.value = this.lv && this.lv[k] !== undefined ? this.lv[k] : 1; this[k].connect(this.mix); } // 母带：低频托底、高频一点空气感 → 轻压缩粘合 → 限幅，既响又不糊
     const ls = c.createBiquadFilter(), md = c.createBiquadFilter(), hs = c.createBiquadFilter(), cp = c.createDynamicsCompressor(), mk = c.createGain(), li = c.createDynamicsCompressor(), tr = c.createGain(); ls.type = 'lowshelf'; ls.frequency.value = 95; ls.gain.value = .8; md.type = 'peaking'; md.frequency.value = 340; md.Q.value = .8; md.gain.value = -2; hs.type = 'highshelf'; hs.frequency.value = 7200; hs.gain.value = 2.2; cp.threshold.value = -15; cp.knee.value = 12; cp.ratio.value = 2.2; cp.attack.value = .012; cp.release.value = .24; mk.gain.value = 1.12; li.threshold.value = -2.5; li.knee.value = 0; li.ratio.value = 20; li.attack.value = .001; li.release.value = .09; tr.gain.value = .93;
-    const mf = this.mf = c.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 20000; mf.Q.value = .3; this.out.connect(mf).connect(ls).connect(md).connect(hs).connect(cp).connect(mk).connect(li).connect(tr).connect(c.destination); this.sfx = c.createGain(); this.sfx.gain.value = .62; this.sfx.connect(this.out);
+    const mf = this.mf = c.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 20000; mf.Q.value = .3; this.mix.connect(mf).connect(ls).connect(md).connect(hs).connect(cp).connect(mk).connect(li).connect(tr).connect(c.destination); this.sfx = c.createGain(); this.sfx.gain.value = .62; this.sfx.connect(this.out);
     // 失真总线：激光与爆炸的“烧灼感”
     const ws = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; cv[i] = Math.tanh(x * 5) * .8; } ws.curve = cv; ws.oversample = '2x'; const dl = c.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 7200; this.dist = c.createGain(); this.dist.connect(ws).connect(dl).connect(this.out);
-    this.mus = c.createGain(); this.mus.gain.value = 1; this.mus.connect(this.out); this.pans = {};
+    this.mus = c.createGain(); this.mus.gain.value = 1; this.mus.connect(this.um); this.pans = {};
     const n = c.sampleRate * 2; this.nb = c.createBuffer(1, n, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const IL = Math.floor(c.sampleRate * 2.4), ir = c.createBuffer(2, IL, c.sampleRate); for (let k = 0; k < 2; k++) { const a = ir.getChannelData(k); let l = 0, h = 0; for (let i = 0; i < IL; i++) { const t = i / c.sampleRate, w = Math.random() * 2 - 1; l += (w - l) * .06; h += (w - h) * .45; a[i] = Math.min(1, t / .012) * (l * 3.2 * Math.exp(-t * 2.9) + (h - l) * .9 * Math.exp(-t * 5.2) + (w - h) * .55 * Math.exp(-t * 10)); } for (let i = 0; i < 12; i++) a[Math.floor(rnd(.008, .08) * c.sampleRate)] += rnd(-1, 1) * 2.4; }
     this.rv = c.createConvolver(); this.rv.buffer = ir; const rg = c.createGain(); rg.gain.value = .30; this.rv.connect(rg).connect(this.out);
@@ -171,6 +171,8 @@ class Sound {
       if (playing && s % (h > .6 ? 2 : h > .3 ? 3 : 4) === 0) { if (!this.play('heart', { mus: 1, at, v: .13 + .13 * h, j: .02 })) { this.tone(54, { mus: 1, at, to: 36, d: .16, v: .34 }); this.tone(50, { mus: 1, at: at + .2, to: 33, d: .18, v: .24 }); } }
       if (Math.random() < .035) { const p = rnd(-1, 1), k = Math.random(); if (k < .3 && this.play('groan', { at, v: .06, pan: p, rv: 1.1, lp: 900, r: .85 })) ; else if (k < .42 && this.play('thunder', { at, v: .10, pan: p, lp: 420, r: .8 })) ; else if (k < .3) this.voice(rnd(75, 110), rnd(55, 80), rnd(1.4, 2.4), { at, v: .035, pan: p, rv: 1.6 }); else if (k < .55) this.tone(rnd(1700, 2600), { mus: 1, at, to: rnd(1500, 2400), d: 2.2, a: .9, v: .012, rv: 1, pan: p, vib: 5, vd: .01 }); else if (k < .8) { this.noise({ mus: 1, at, type: 'lowpass', f: 260, to: 90, d: 1.1, v: .22, pan: p, rv: 1 }); } else for (let i = 0; i < 4; i++) this.noise({ mus: 1, at: at + i * .17, f: 900, q: 6, d: .05, v: .10, pan: p, rv: 1 }); } } this.next += B; this.step++; }
   }
-  toggle() { this.on = !this.on; if (this.out) this.out.gain.setTargetAtTime(this.on ? .95 * this.vol : 0, this.c.currentTime, .05); return this.on; }
-  loud(v) { this.vol = v; if (this.out && this.on) this.out.gain.setTargetAtTime(.95 * v, this.c.currentTime, .05); }
+  toggle() { this.on = !this.on; if (this.mix) this.mix.gain.setTargetAtTime(this.on ? .95 * this.vol : 0, this.c.currentTime, .05); return this.on; }
+  loud(v) { this.vol = v; if (this.mix && this.on) this.mix.gain.setTargetAtTime(.95 * v, this.c.currentTime, .05); }
+  // 音乐（um）和音效（out）各自的大小
+  level(k, v) { (this.lv = this.lv || {})[k] = v; if (this[k]) this[k].gain.setTargetAtTime(v, this.c.currentTime, .05); }
 }
