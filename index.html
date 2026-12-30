@@ -7,8 +7,8 @@
 <meta name="description" content="第一人称恐怖游戏《终电之后》，Windows 电脑下载即玩。">
 <meta property="og:title" content="终电之后">
 <meta property="og:description" content="二月四日，大雪。今晚最后一班车，还差一个人。">
-<meta property="og:image" content="https://huangguolun53-pixel.github.io/after-last-train/img/platform.webp">
-<link rel="icon" href="img/icon.png">
+<meta property="og:image" content="https://huangguolun53-pixel.github.io/after-last-train/img/platform.webp?21">
+<link rel="icon" href="img/icon.png?21">
 <style>
 :root{--night:#0b1020;--snow:#e6ebf5;--fog:#97a3bd;--lamp:#f2b56b;--ink:#1a1206}
 *{box-sizing:border-box;margin:0}
@@ -41,10 +41,10 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 </head>
 <body>
 <header class="top">
-<img class="bg" src="img/platform.webp" alt="雪夜的旧站台，挂钟停在四点四十四分">
+<img class="bg" src="img/platform.webp?21" alt="雪夜的旧站台，挂钟停在四点四十四分">
 <canvas id="s" aria-hidden="true"></canvas>
 <div class="in">
-<h1><img src="img/logo.webp" alt="终电之后" width="1100" height="433"></h1>
+<h1><img src="img/logo.webp?21" alt="终电之后" width="1100" height="433"></h1>
 <p class="lead">二月四日，大雪。今晚最后一班车，还差一个人。</p>
 <p id="pc"><button class="get" id="dl" type="button">下载游戏</button><span class="size">Windows 电脑，约 546 MB</span></p>
 <div id="bar" hidden><i></i></div>
@@ -55,11 +55,11 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 </header>
 <section>
 <h2>五个章节，一班车，四十四个人</h2>
-<div class="pics"><img class="w" src="img/temple.webp" alt="无灯寺：满月下的塔，两排石灯笼倒映在水里" loading="lazy" width="1280" height="720">
-<img class="w" src="img/pyre.webp" alt="燎原：僵尸在火海里抬起手" loading="lazy" width="1280" height="720">
-<img src="img/beasts.webp" alt="灵兽召唤：拿金箍棒的猴子和直立的兔子" loading="lazy" width="1280" height="720">
-<img src="img/ship.webp" alt="雪夜里靠岸的末班船，舷窗亮着灯" loading="lazy" width="1280" height="720">
-<img src="img/car.webp" alt="雨夜空街上停着一辆开着大灯的旧轿车" loading="lazy" width="1280" height="720">
+<div class="pics"><img class="w" src="img/temple.webp?21" alt="无灯寺：满月下的塔，两排石灯笼倒映在水里" loading="lazy" width="1280" height="720">
+<img class="w" src="img/pyre.webp?21" alt="燎原：僵尸在火海里抬起手" loading="lazy" width="1280" height="720">
+<img src="img/beasts.webp?21" alt="灵兽召唤：拿金箍棒的猴子和直立的兔子" loading="lazy" width="1280" height="720">
+<img src="img/ship.webp?21" alt="雪夜里靠岸的末班船，舷窗亮着灯" loading="lazy" width="1280" height="720">
+<img src="img/car.webp?21" alt="雨夜空街上停着一辆开着大灯的旧轿车" loading="lazy" width="1280" height="720">
 </div>
 </section>
 <section style="padding-top:0">
@@ -71,12 +71,23 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 <dt>摄像头</dt><dd>有摄像头就能用手势放大招。识别程序已经装在游戏里，画面只在自己电脑上处理。没有摄像头也能玩</dd>
 </dl>
 </section>
+<section style="padding-top:0">
+<h2>打不开的时候</h2>
+<dl class="need">
+<dt>蓝色窗口拦住</dt><dd>点「更多信息」，再点「仍要运行」。因为游戏没有买数字签名，Windows 不认识它</dd>
+<dt>杀毒软件拦住</dt><dd>在杀毒软件的隔离区里恢复，加到信任名单，再装一次</dd>
+<dt>智能应用控制</dt><dd>如果提示里写的是「智能应用控制」，没有「仍要运行」可点，这台电脑就装不了，换一台试试</dd>
+<dt>黑屏不动</dt><dd>第一次打开要准备画面，等一分钟。还不行就更新显卡驱动，重启电脑</dd>
+<dt>摄像头没开</dt><dd>关掉正在用摄像头的软件（会议、直播、拍照），再看 Windows 设置里「隐私和安全性 → 相机」有没有允许</dd>
+<dt>换新版本</dt><dd>直接再下载安装一次，会盖掉旧的，存档还在</dd>
+</dl>
+</section>
 <footer>本游戏含有恐怖画面、突然的声音和闪光。<br><a href="CREDITS.md" style="color:inherit">素材和开源许可</a></footer>
 <script>
-const N='AfterLastTrain-Setup.exe',SZ=545948538,H=["a2293ab866fc5e27886b55f15345cd61e5f7eab74f01b9db65640f63d4ddf462", "5e8030e44ebf91a28de0b09cd72d4fd9b70e006f2857a1fc1186e7ee14f14295", "cd6a92efeec0cb107716a0fed0f17b57b4dda8fc012ca6998653d5e076141b9f", "bed735ea1314ec75f34c890a1fb19ea5e78ae64f29f8b99dde01ee18e11080b5", "12e32e7d0ccf9a43d37f483004d2174bca6fbb5c84a274fa0b931de72c129fa4", "81f0e5f931316c23f434f288691cd4437d288775cd35b4e681c6e61956f9b764", "87e2302f675d1052a56d4e278e5bbe94ce55b4b525458316fa6f89c1e6c227f9", "06e2dfd1cb7731ad85b6ff1149a6344fe2cc7d2eafb5f2a6700b02f23d44d1cb", "78119e79846aec586ad127d20690c102e99dd52e871813e249b005be42ea89f2", "b65ff37a8122d20ddbceec1e806fbc82b9ce30929eb3be923f30f64fa64bf4eb", "96b0fcc54c0324cccd989fddc0618bb278e05e7a61fba70de6cbf49e63e805c2", "d9b83b214a2dbe6596382b4066848f88609c49bd17f98a18e3523bd300d73502"];
+const N='AfterLastTrain-Setup.exe',SZ=546320529,H=["c445b5c7d7e909d3c3cd0b8f058034d096945e258e742a083e970ac27906a56f", "c8babf9698973c757ca6e6c03c90c388d82242cd21f7fcc1665119befed16d7c", "8be70b5e0bb41af26c778c2e157d39bf9ee5917bb692e207f273371b1bf1662a", "3a878ca944f7e074f35d445cb8e7178942a090746d0d59e3c7f3606a91d3a476", "5716272408a801dcc3f245751dba3899515ff91c9b3725a502b05c5989d2b5c3", "c371e2bc31b4a5dadbafaf8a59f1000de3e9c3a1dd26308ac931aa4512563b15", "52e88d84e10334475b3098d2024afd2cbfc7ee9e6dfbcd6180710c6cae636413", "00ed7ae53399e4cd13f8db3880ee1eb93ad23e7a21b1a353d2b0635b7207cd3f", "b50181a3f1dc635eee7984a7c5ecf8d2fcad232c7b3ed9217f8f830f43bf2bf9", "4426674b8ab90d5c75c41b27fa5bbfc027265d7847d4ee5b668c530ccb7b8832", "d7854fe8ec72058de4a8224d06a9f385fbf9228218631fad5081a2492c604d1e", "57dfa3a080c61e955dabe0421a190859279b357a23434acc909ae7de9ab2e92c"];
 const got=new Array(H.length),n_=new Array(H.length).fill(0);let busy=false,url='';
 const show=()=>{const p=n_.reduce((a,b)=>a+b,0)/SZ;bar.firstChild.style.width=(p*100).toFixed(1)+'%';dl.textContent='正在下载 '+Math.floor(p*100)+'%'};
-async function part(i){for(let t=0;;t++){try{const r=await fetch('dl/p'+String(i).padStart(2,'0'),t?{cache:'reload'}:{});if(!r.ok)throw 0;const rd=r.body.getReader(),b=[];n_[i]=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n_[i]+=value.length;show()}
+async function part(i){for(let t=0;;t++){try{const r=await fetch('dl/p'+String(i).padStart(2,'0')+'?21',t?{cache:'reload'}:{});if(!r.ok)throw 0;const rd=r.body.getReader(),b=[];n_[i]=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n_[i]+=value.length;show()}
 const f=new Blob(b),d=new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()));if([...d].map(x=>x.toString(16).padStart(2,'0')).join('')!==H[i])throw 0;got[i]=f;return}catch(e){n_[i]=0;if(t>=4)throw e;await new Promise(z=>setTimeout(z,1500*(t+1)))}}}
 const save=()=>{const a=document.createElement('a');a.href=url;a.download=N;document.body.append(a);a.click();a.remove()};
 dl.onclick=async()=>{if(url)return save();if(busy)return;busy=true;dl.disabled=true;bar.hidden=false;msg.hidden=false;msg.textContent='下载完以前，先别关这个网页。';show();
