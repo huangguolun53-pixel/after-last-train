@@ -24,6 +24,7 @@ h1 img{display:block;width:min(440px,78vw);height:auto;margin-left:-8px}
 .get:hover{background:#ffc987}.get:focus-visible,a:focus-visible{outline:3px solid var(--snow);outline-offset:4px}
 .size{margin-left:18px;color:var(--fog);white-space:nowrap}
 #bar{height:6px;max-width:34em;background:rgba(230,235,245,.18);border-radius:3px;margin-top:20px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--lamp)}#msg{margin-top:12px;max-width:34em}#msg a{color:var(--lamp)}.get:disabled{background:#8d7350;cursor:default}
+#any{background:none;border:0;padding:0;font:inherit;color:var(--lamp);text-decoration:underline;cursor:pointer}
 .after{margin-top:26px;max-width:34em;color:var(--snow)}
 .after b{color:var(--lamp);font-weight:600}
 section{width:min(1080px,100% - 48px);margin:0 auto;padding:72px 0}
@@ -48,7 +49,7 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 <p id="pc"><button class="get" id="dl" type="button">下载游戏</button><span class="size">Windows 电脑，约 546 MB</span></p>
 <div id="bar" hidden><i></i></div>
 <p id="msg" role="status" hidden></p>
-<p id="no" hidden><button class="get" id="cp" type="button">复制网址，到电脑上打开</button><span class="size">这个游戏要用 Windows 电脑玩</span></p>
+<p id="no" hidden><button class="get" id="cp" type="button">复制网址，到电脑上打开</button><span class="size">这个游戏要用 Windows 电脑玩，<button id="any" type="button">仍要下载</button></span></p>
 <p class="after">下载好以后双击 AfterLastTrain-Setup.exe，会自动装好、自动打开游戏，桌面上也会多一个图标。<br>浏览器说「不常下载」时选<b>保留</b>。<br>如果弹出蓝色窗口「Windows 已保护你的电脑」，点<b>更多信息</b>，再点<b>仍要运行</b>。</p>
 </div>
 </header>
@@ -81,6 +82,7 @@ const save=()=>{const a=document.createElement('a');a.href=url;a.download=N;docu
 dl.onclick=async()=>{if(url)return save();if(busy)return;busy=true;dl.disabled=true;bar.hidden=false;msg.hidden=false;msg.textContent='下载完以前，先别关这个网页。';show();
 const q=[...H.keys()].filter(i=>!got[i]);try{await Promise.all([0,1,2].map(async()=>{while(q.length)await part(q.shift())}));url=URL.createObjectURL(new Blob(got,{type:'application/octet-stream'}));save();dl.textContent='再保存一次';msg.textContent='下载好了。在浏览器的下载列表里双击 '+N+' 就能玩。'}catch(e){dl.textContent='继续下载';msg.textContent='网络断了一下。已经下好的部分还在，点「继续下载」接着下。'}busy=false;dl.disabled=false};
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+any.onclick=()=>{no.hidden=true;pc.hidden=false;dl.click()};
 if(!/Windows/i.test(navigator.userAgent)){pc.hidden=true;no.hidden=false;cp.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);cp.textContent='已复制，发给自己再到电脑上打开'}catch(e){cp.textContent=location.href}}}
 (()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=s,g=c.getContext('2d');let W,H,F=[];const z=()=>{W=c.width=c.clientWidth;H=c.height=c.clientHeight};z();addEventListener('resize',z);for(let i=0;i<150;i++){const d=Math.random();F.push([Math.random(),Math.random(),d,Math.random()*6])}
 let o=0;const f=t=>{const k=Math.min(.05,(t-o)/1000);o=t;if(c.getBoundingClientRect().bottom>0){g.clearRect(0,0,W,H);for(const p of F){p[1]+=k*(.05+.12*p[2]);p[0]+=k*(.012+.05*p[2])+Math.sin(t/1400+p[3])*.00025;if(p[1]>1.03){p[1]=-.03;p[0]=Math.random()*1.1-.1}if(p[0]>1.03)p[0]=-.03;const r=.7+2.6*p[2]*p[2];g.globalAlpha=.25+.5*p[2];g.fillStyle='#e9eefb';g.beginPath();g.arc(p[0]*W,p[1]*H,r,0,7);g.fill()}}requestAnimationFrame(f)};requestAnimationFrame(f)})();
