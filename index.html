@@ -7,8 +7,8 @@
 <meta name="description" content="第一人称恐怖游戏《终电之后》，Windows 电脑下载即玩。">
 <meta property="og:title" content="终电之后">
 <meta property="og:description" content="二月四日，大雪。今晚最后一班车，还差一个人。">
-<meta property="og:image" content="https://huangguolun53-pixel.github.io/after-last-train/img/platform.webp?22">
-<link rel="icon" href="img/icon.png?22">
+<meta property="og:image" content="https://huangguolun53-pixel.github.io/after-last-train/img/platform.webp?23">
+<link rel="icon" href="img/icon.png?23">
 <style>
 :root{--night:#0b1020;--snow:#e6ebf5;--fog:#97a3bd;--lamp:#f2b56b;--ink:#1a1206}
 *{box-sizing:border-box;margin:0}
@@ -22,6 +22,7 @@ h1 img{display:block;width:min(440px,78vw);height:auto;margin-left:-8px}
 .lead{max-width:30em;margin:14px 0 28px;color:var(--snow);text-shadow:0 1px 12px rgba(11,16,32,.9)}
 .get{display:inline-block;background:var(--lamp);color:var(--ink);font-size:21px;font-weight:700;line-height:1;text-decoration:none;padding:22px 34px;border:0;border-radius:4px;cursor:pointer;font-family:inherit}
 .get:hover{background:#ffc987}.get:focus-visible,a:focus-visible{outline:3px solid var(--snow);outline-offset:4px}
+.alt{background:none;border:1px solid var(--lamp);color:var(--lamp);font:600 18px/1 inherit;font-family:inherit;padding:17px 26px;border-radius:4px;cursor:pointer}.alt:hover{background:rgba(242,181,107,.14)}.alt:focus-visible{outline:3px solid var(--snow);outline-offset:4px}.alt:disabled{opacity:.5;cursor:default}
 .size{margin-left:18px;color:var(--fog);white-space:nowrap}
 #bar{height:6px;max-width:34em;background:rgba(230,235,245,.18);border-radius:3px;margin-top:20px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--lamp)}#msg{margin-top:12px;max-width:34em}#msg a{color:var(--lamp)}.get:disabled{background:#8d7350;cursor:default}
 #any{background:none;border:0;padding:0;font:inherit;color:var(--lamp);text-decoration:underline;cursor:pointer}
@@ -41,12 +42,12 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 </head>
 <body>
 <header class="top">
-<img class="bg" src="img/platform.webp?22" alt="雪夜的旧站台，挂钟停在四点四十四分">
+<img class="bg" src="img/platform.webp?23" alt="雪夜的旧站台，挂钟停在四点四十四分">
 <canvas id="s" aria-hidden="true"></canvas>
 <div class="in">
-<h1><img src="img/logo.webp?22" alt="终电之后" width="1100" height="433"></h1>
+<h1><img src="img/logo.webp?23" alt="终电之后" width="1100" height="433"></h1>
 <p class="lead">二月四日，大雪。今晚最后一班车，还差一个人。</p>
-<p id="pc"><button class="get" id="dl" type="button">下载游戏</button><span class="size">Windows 电脑，约 551 MB</span></p>
+<p id="pc"><button class="get" id="dl" type="button">下载游戏</button><span class="size">Windows 电脑，约 552 MB</span></p>
 <div id="bar" hidden><i></i></div>
 <p id="msg" role="status" hidden></p>
 <p id="no" hidden><button class="get" id="cp" type="button">复制网址，到电脑上打开</button><span class="size">这个游戏要用 Windows 电脑玩，<button id="any" type="button">仍要下载</button></span></p>
@@ -55,16 +56,19 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 </header>
 <section>
 <h2>五个章节，一班车，四十四个人</h2>
-<div class="pics"><img class="w" src="img/temple.webp?22" alt="无灯寺：满月下的塔，两排石灯笼倒映在水里" loading="lazy" width="1280" height="720">
-<img class="w" src="img/pyre.webp?22" alt="燎原：僵尸在火海里抬起手" loading="lazy" width="1280" height="720">
-<img src="img/beasts.webp?22" alt="灵兽召唤：拿金箍棒的猴子和直立的兔子" loading="lazy" width="1280" height="720">
-<img src="img/ship.webp?22" alt="雪夜里靠岸的末班船，舷窗亮着灯" loading="lazy" width="1280" height="720">
-<img src="img/car.webp?22" alt="雨夜空街上停着一辆开着大灯的旧轿车" loading="lazy" width="1280" height="720">
+<div class="pics"><img class="w" src="img/temple.webp?23" alt="无灯寺：满月下的塔，两排石灯笼倒映在水里" loading="lazy" width="1280" height="720">
+<img class="w" src="img/pyre.webp?23" alt="燎原：僵尸在火海里抬起手" loading="lazy" width="1280" height="720">
+<img class="w" src="img/snow.webp?23" alt="雪夜的体育馆亮着灯，门口站着一排人影" loading="lazy" width="1280" height="720">
+<img class="w" src="img/inn.webp?23" alt="月夜的稻田尽头，旅馆窗户亮着，稻草人之间有人站着" loading="lazy" width="1280" height="720">
+<img src="img/beasts.webp?23" alt="灵兽召唤：拿金箍棒的猴子和直立的兔子" loading="lazy" width="1280" height="720">
+<img src="img/ship.webp?23" alt="雪夜里靠岸的末班船，舷窗亮着灯" loading="lazy" width="1280" height="720">
+<img src="img/car.webp?23" alt="雨夜空街上停着一辆开着大灯的旧轿车" loading="lazy" width="1280" height="720">
 </div>
 </section>
 <section style="padding-top:0">
 <h2>对着摄像头做手势，就能放大招</h2>
-<img src="img/how.webp?22" alt="八个手势：右手食指中指交叉放紫曜，左手交叉放归墟，单手握拳放无灯寺，两只手掌张开往前推召唤灵兽，双手握拳放抓取领域，双手合十放燎原，食指竖在嘴前放镇魂，张开一只手掌放霜壁。右边是键盘和鼠标的按键" loading="lazy" width="1800" height="750" style="display:block;width:100%;height:auto;border-radius:3px">
+<p style="max-width:40em;margin:-8px 0 22px">没有摄像头，就选「只用键盘玩」，按 1 2 3 放大招。僵尸会更多更强，大招冷却也更长。</p>
+<img src="img/how.webp?23" alt="八个手势：右手食指中指交叉放紫曜，左手交叉放归墟，单手握拳放无灯寺，两只手掌张开往前推召唤灵兽，双手握拳放抓取领域，双手合十放燎原，食指竖在嘴前放镇魂，张开一只手掌放霜壁。右边是键盘和鼠标的按键" loading="lazy" width="1800" height="754" style="display:block;width:100%;height:auto;border-radius:3px">
 </section>
 <section style="padding-top:0">
 <h2>电脑要求</h2>
@@ -72,7 +76,7 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 <dt>系统</dt><dd>Windows 10 或 11，64 位</dd>
 <dt>显卡</dt><dd>建议有独立显卡。游戏会自动把画质调到电脑跑得动的程度</dd>
 <dt>空间</dt><dd>大约 2 GB</dd>
-<dt>摄像头</dt><dd>有摄像头就能用手势放大招。识别程序已经装在游戏里，画面只在自己电脑上处理。没有摄像头也能玩</dd>
+<dt>摄像头</dt><dd>有摄像头就能用手势放大招。识别程序已经装在游戏里，画面只在自己电脑上处理。没有摄像头可以只用键盘玩</dd>
 </dl>
 </section>
 <section style="padding-top:0">
@@ -81,23 +85,30 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 <dt>蓝色窗口拦住</dt><dd>点「更多信息」，再点「仍要运行」。因为游戏没有买数字签名，Windows 不认识它</dd>
 <dt>杀毒软件拦住</dt><dd>在杀毒软件的隔离区里恢复，加到信任名单，再装一次</dd>
 <dt>智能应用控制</dt><dd>如果提示里写的是「智能应用控制」，没有「仍要运行」可点，这台电脑就装不了，换一台试试</dd>
-<dt>有点卡</dt><dd>先装最新版，新版比 2.1 轻了很多。还卡的话，在设置 → 画面里打开「显示帧数」，把右下角那行字截图发给作者</dd>
+<dt>有点卡</dt><dd>先装最新版，新版卡顿更少。还卡的话，在设置 → 画面里打开「显示帧数」，把右下角那行字截图发给作者</dd>
 <dt>黑屏不动</dt><dd>第一次打开要准备画面，等一分钟。还不行就更新显卡驱动，重启电脑</dd>
 <dt>摄像头没开</dt><dd>关掉正在用摄像头的软件（会议、直播、拍照），再看 Windows 设置里「隐私和安全性 → 相机」有没有允许</dd>
 <dt>换新版本</dt><dd>直接再下载安装一次，会盖掉旧的，存档还在</dd>
 </dl>
 </section>
+<section style="padding-top:0">
+<h2>开发者版</h2>
+<p style="max-width:40em;margin-bottom:18px">给我们自己找问题用的：子弹无限，大招没有冷却，谜题直接给答案。屏幕左下角一直写着现在在哪一章、哪个位置，出了问题截一张图就能找到地方。</p>
+<p><button class="alt" id="dv" type="button">下载开发者版</button><span class="size">和正式版分开装，存档也分开</span></p>
+</section>
 <footer>本游戏含有恐怖画面、突然的声音和闪光。<br><a href="CREDITS.md" style="color:inherit">素材和开源许可</a></footer>
 <script>
-const N='AfterLastTrain-Setup.exe',SZ=551016360,H=["20e50368e76e1346224be7c68ffa2bdc92db7c9b5c4bb2ef8f1b55880edd5dcf", "54f358077027f2c971d0390bd802de934cb81e4eed149d580d4100dc562464ab", "5b4cc0bd14672a14db0943e6228f6d02bb1782ce31657690e8a8b11d3798527a", "5fcf0f51a4b8350e3bf03c67e0e32b6595fbe6aeb17e3a6b24f0a2081b3bc8b2", "e391fe97daf1f64e70b1c67d18b5662cc55e16aad3563f39db4d983f2aee4cdb", "2b50f030f5cd42c2aa97b1055211951c7c66f0367b29a531baad7c771d0ea30a", "9de4a23d59bd0a23291cca340d9aa77145fd769cb73f44e7cdd838711017c471", "b7b5ea8ac9251ccae609b13a588845a96b9909351205aa46b5919b4874984ac2", "51434cf36e7ecb7ea51c99a046dee1bfc11d537354989cb22a8e90d8855c9d4b", "bc3646368629313d214ba90efac6b113137f41aa152c4eca782abcb29275aadb", "35103fa8443cc05ec44d8e22a0798de245e79bfd83f74cfa15be8a926e5d161e", "fcacbcabaf97355f4a555484a0a9dd464f5a0eb31da953afa2556fb7f69c6dd7"];
+let N='AfterLastTrain-Setup.exe';const SZ=552423193,H=["937ef4863f12afff865d3c5533a857c01d30fb7c29ab5c8e81427652463a3214", "ccbf29db6a0e13f4e821e5ce7ff036166ba140f19ed0f10456fb7325e73d7f1f", "5a7f99a8435fc3138e21028b3ac1fc70c1507ba0666781002835a96a678436ff", "671fd728f96b9f63ca76237b02092bf48d110a86cd959eea157718852a303083", "81a9102070f002bd5c289870551dabf73edd6956840c62672d4311569a7c9c5f", "171aef23c300ad1838bb6028ff2f00f0d63a08cbd1f2fd31ac51266e0c9cb36b", "68caa4ae8bc1bbcd28b6b74917b490a0129a774bea2d592b411f40cbee6d4fbe", "8e66f9f8c564eb54594222ba1a461b4ce5611625784ecb2b92577cc92a083818", "ad6e1966093cb7c80351de8c9cbb5362d2f7bb55a5a76271e479edeb4dde9385", "7444587769a802ef650e6d6c797d761684ce040ca5e869562f7489670b25634f", "16bb7212e76c2153f51e0f514494b24a3d7044fbc3349c6a8ca88600359bbdbb", "76b916168750e94d9146deccefe5be2e32ee4438e7a8a2068c0e56f7a1f873d3"];
 const got=new Array(H.length),n_=new Array(H.length).fill(0);let busy=false,url='';
 const show=()=>{const p=n_.reduce((a,b)=>a+b,0)/SZ;bar.firstChild.style.width=(p*100).toFixed(1)+'%';dl.textContent='正在下载 '+Math.floor(p*100)+'%'};
-async function part(i){for(let t=0;;t++){try{const r=await fetch('dl/p'+String(i).padStart(2,'0')+'?22',t?{cache:'reload'}:{});if(!r.ok)throw 0;const rd=r.body.getReader(),b=[];n_[i]=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n_[i]+=value.length;show()}
+async function part(i){for(let t=0;;t++){try{const r=await fetch('dl/p'+String(i).padStart(2,'0')+'?23',t?{cache:'reload'}:{});if(!r.ok)throw 0;const rd=r.body.getReader(),b=[];n_[i]=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n_[i]+=value.length;show()}
 const f=new Blob(b),d=new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()));if([...d].map(x=>x.toString(16).padStart(2,'0')).join('')!==H[i])throw 0;got[i]=f;return}catch(e){n_[i]=0;if(t>=4)throw e;await new Promise(z=>setTimeout(z,1500*(t+1)))}}}
 const save=()=>{const a=document.createElement('a');a.href=url;a.download=N;document.body.append(a);a.click();a.remove()};
 dl.onclick=async()=>{if(url)return save();if(busy)return;busy=true;dl.disabled=true;bar.hidden=false;msg.hidden=false;msg.textContent='下载完以前，先别关这个网页。';show();
 const q=[...H.keys()].filter(i=>!got[i]);try{await Promise.all([0,1,2].map(async()=>{while(q.length)await part(q.shift())}));url=URL.createObjectURL(new Blob(got,{type:'application/octet-stream'}));save();dl.textContent='再保存一次';msg.textContent='下载好了。在浏览器的下载列表里双击 '+N+' 就能玩。'}catch(e){dl.textContent='继续下载';msg.textContent='网络断了一下。已经下好的部分还在，点「继续下载」接着下。'}busy=false;dl.disabled=false};
 addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+// 开发者版是同一个安装包，换个文件名：安装程序看到名字里有 Dev，就装成开发者版
+dv.onclick=()=>{if(busy)return;N='AfterLastTrain-Dev-Setup.exe';no.hidden=true;pc.hidden=false;scrollTo({top:0});dl.onclick()};
 any.onclick=()=>{no.hidden=true;pc.hidden=false;dl.click()};
 if(!/Windows/i.test(navigator.userAgent)){pc.hidden=true;no.hidden=false;cp.onclick=async()=>{try{await navigator.clipboard.writeText(location.href);cp.textContent='已复制，发给自己再到电脑上打开'}catch(e){cp.textContent=location.href}}}
 (()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=s,g=c.getContext('2d');let W,H,F=[];const z=()=>{W=c.width=c.clientWidth;H=c.height=c.clientHeight};z();addEventListener('resize',z);for(let i=0;i<150;i++){const d=Math.random();F.push([Math.random(),Math.random(),d,Math.random()*6])}
