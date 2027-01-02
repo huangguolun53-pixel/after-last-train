@@ -1,18 +1,18 @@
 {
  "v": "2.8.5",
  "from": "2.8",
- "size": 56423788,
- "sha": "a0663f222ab0f98bdfa6c5e71abd715e3cb00f1ee5ab276b342898165b5acc8f",
+ "size": 56395840,
+ "sha": "e173cf922fbc18fbd557d9807d04ce273a48e8435d1fc94ac0f7484243621dfe",
  "parts": [
   {
    "n": "u2.8.5.00",
    "size": 45000000,
-   "sha": "bf16e4ff3a7962219f98075c1b5a482f5e9e992ad605e58dec1a723bcafd1e0f"
+   "sha": "4a86d3b8f50a9524413bf0dae9d5517391361737b8bc35e99f5b795ae7599497"
   },
   {
    "n": "u2.8.5.01",
-   "size": 11423788,
-   "sha": "b547126c2ae26c94aee2cc57cb1e0799a7466d5e64fc10c62287ff13687356b9"
+   "size": 11395840,
+   "sha": "d21662c79d9454984078517c93f227df7fb1783510148a892dccd594a1dfad16"
   }
  ],
  "notes": [
