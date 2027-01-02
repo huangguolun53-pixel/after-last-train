@@ -26,7 +26,8 @@ h1 img{display:block;width:min(440px,78vw);height:auto;margin-left:-8px}
 .size{margin-left:18px;color:var(--fog);white-space:nowrap}
 #bar{height:6px;max-width:34em;background:rgba(230,235,245,.18);border-radius:3px;margin-top:20px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--lamp)}#msg{margin-top:12px;max-width:34em}#msg a{color:var(--lamp)}.get:disabled{background:#8d7350;cursor:default}
 #any{background:none;border:0;padding:0;font:inherit;color:var(--lamp);text-decoration:underline;cursor:pointer}
-.after{margin-top:26px;max-width:34em;color:var(--snow)}
+#fast{margin-top:22px;max-width:34em;color:var(--snow)}#fast a,.size a{color:var(--lamp)}
+.after{margin-top:18px;max-width:34em;color:var(--snow)}
 .after b{color:var(--lamp);font-weight:600}
 section{width:min(1080px,100% - 48px);margin:0 auto;padding:72px 0}
 h2{font-size:26px;line-height:1.4;font-weight:600;margin-bottom:22px;text-wrap:balance}
@@ -51,6 +52,7 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 <div id="bar" hidden><i></i></div>
 <p id="msg" role="status" hidden></p>
 <p id="no" hidden><button class="get" id="cp" type="button">复制网址，到电脑上打开</button><span class="size">这个游戏要用 Windows 电脑玩，<button id="any" type="button">仍要下载</button></span></p>
+<p id="fast">下载太慢、老是断？用 <a href="AfterLastTrain-Get.exe" download id="gt">小下载器</a>（0.1 MB，Windows）：16 条线路一起下，断了会自己接着下，下好自动安装。</p>
 <p class="after">下载好以后双击 AfterLastTrain-Setup.exe，会自动装好、自动打开游戏，桌面上也会多一个图标。<br>浏览器说「不常下载」时选<b>保留</b>。<br>如果弹出蓝色窗口「Windows 已保护你的电脑」，点<b>更多信息</b>，再点<b>仍要运行</b>。</p>
 </div>
 </header>
@@ -99,25 +101,36 @@ footer{border-top:1px solid #222b45;color:var(--fog);font-size:15px;padding:26px
 <dt>有点卡</dt><dd>先装最新版，新版卡顿更少。还卡的话，在设置 → 画面里打开「显示帧数」，把右下角那行字截图发给作者</dd>
 <dt>黑屏不动</dt><dd>第一次打开要准备画面，等一分钟。还不行就更新显卡驱动，重启电脑</dd>
 <dt>摄像头没开</dt><dd>关掉正在用摄像头的软件（会议、直播、拍照），再看 Windows 设置里「隐私和安全性 → 相机」有没有允许</dd>
+<dt>下载太慢</dt><dd>服务器在国外，单独一条线路常常很慢。用上面的小下载器，同时开 16 条线路，一般会快好几倍。还是慢，就换手机热点或者换个时间，已经下好的部分不会丢。也可以让装好的朋友把安装包直接传给你</dd>
 <dt>换新版本</dt><dd>2.8 以后不用重新装：打开游戏，首页右上角会出现「有新版」，点开按「现在更新」，只下载变了的那一小部分。还在用 2.7 或更早的版本，要在这里重新下载安装一次，会盖掉旧的，存档还在</dd>
 </dl>
 </section>
 <section style="padding-top:0">
 <h2>开发者版</h2>
 <p style="max-width:40em;margin-bottom:18px">给我们自己找问题用的：血量和子弹无限，大招没有冷却，谜题直接给答案。屏幕左下角一直写着现在在哪一章、哪个位置，出了问题截一张图就能找到地方。</p>
-<p><button class="alt" id="dv" type="button">下载开发者版</button><span class="size">和正式版分开装，存档也分开</span></p>
+<p><button class="alt" id="dv" type="button">下载开发者版</button><span class="size">和正式版分开装，存档也分开。太慢就用<a href="AfterLastTrain-Get.exe" download="AfterLastTrain-Dev-Get.exe">开发者版小下载器</a></span></p>
 </section>
 <footer>本游戏含有恐怖画面、突然的声音和闪光。<br><a href="CREDITS.md" style="color:inherit">素材和开源许可</a></footer>
 <script>
 let N='AfterLastTrain-Setup.exe';const SZ=603238555,H=["3dfbd3a7bb908e5e2ca14f652eef5d366d00f0a0506d8b3d9feb39413ef9bc9f", "d2504d03598005b09b5a4e1822cfbe706ad77cf15f3b8c115005f83b9ae0d3a3", "da3973ff186e7658a114a6ece510f12c17ab515ece6fa1e99218638ceec83f69", "3819ffea102255396ce449af654d0158931e366ab627c4323df65f6f8d06a4cd", "5a839bf7c37f8151f638b4c9df8fffd485507976c826b9185b5295ebca0e5a63", "f497430b6927d0e86f925a17571e954c1fa208c87ab5f08a0512871376417d81", "9f07d7ad15be8c738f9dabec9060e9a95575e7d3633023bc6fc58c54410cb905", "f7f20871087cc29de9d01a64791f3b5fc2dc6d3b11bd6fb695909d9432493cc1", "0545ec15aa4f20c3379612a4cf763003e5ac9e34b4df1e5a532f66f0632c11d2", "259af02d6b91a81a7eb2bd7ed9a39b958f0de2945111dbf94c8dcadf5f5c2c32", "653d503e063be550161a7310388ec37b49357b44a9e042557ddebd0e0f515032", "ed446738a897be9ba4b74c43a0a8e801cbc87d249a7389ee5d1152f21d167644", "ad7291f0c081240209953cc6b672f1ccefdd3dd38cff4f33b6b13efa4d55f044"];
-const got=new Array(H.length),n_=new Array(H.length).fill(0);let busy=false,url='';
-const show=()=>{const p=n_.reduce((a,b)=>a+b,0)/SZ;bar.firstChild.style.width=(p*100).toFixed(1)+'%';dl.textContent='正在下载 '+Math.floor(p*100)+'%'};
-async function part(i){for(let t=0;;t++){try{const r=await fetch('dl/p'+String(i).padStart(2,'0')+'?29',t?{cache:'reload'}:{});if(!r.ok)throw 0;const rd=r.body.getReader(),b=[];n_[i]=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n_[i]+=value.length;show()}
-const f=new Blob(b),d=new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()));if([...d].map(x=>x.toString(16).padStart(2,'0')).join('')!==H[i])throw 0;got[i]=f;return}catch(e){n_[i]=0;if(t>=4)throw e;await new Promise(z=>setTimeout(z,1500*(t+1)))}}}
+// 安装包切成 6 MB 一块，几条线路一起下；下好的块先存在浏览器里，网页关了再开也接着下
+const P=48e6,Z=6e6,NP=H.length,C=[];for(let i=0;i<NP;i++){const L=Math.min(P,SZ-i*P);for(let o=0;o<L;o+=Z)C.push({i,o,n:Math.min(Z,L-o),b:null,g:0,w:0})}
+const V='v'+H[0].slice(0,8),RAW='https://raw.githubusercontent.com/huangguolun53-pixel/after-last-train/main/';let busy=false,url='',dir=null,ok=new Set,T=[],last=0;
+const sum=()=>C.reduce((a,c)=>a+(c.b?c.n:c.g),0);
+const show=()=>{const g=sum(),t=Date.now();if(t-last<250)return;last=t;T.push([t,g]);while(T.length>2&&T[0][0]<t-12000)T.shift();const v=T.length>1?(g-T[0][1])/(t-T[0][0])*1000:0,m=(SZ-g)/v/60;bar.firstChild.style.width=(g/SZ*100).toFixed(1)+'%';dl.textContent='正在下载 '+Math.floor(g/SZ*100)+'%';
+msg.textContent='每秒 '+(v/1e6).toFixed(1)+' MB'+(m>1.5&&m<999?'，大约还要 '+Math.ceil(m)+' 分钟':'')+(m>12&&T[T.length-1][0]-T[0][0]>9000?'。觉得慢，可以改用下面的小下载器':'')};
+async function open_(){if(dir!==null)return;dir=false;try{const r=await navigator.storage.getDirectory();for await(const k of r.keys())if(k!==V)await r.removeEntry(k,{recursive:true}).catch(()=>{});const e=await navigator.storage.estimate();dir=await r.getDirectoryHandle(V,{create:true});await Promise.all(C.map(async(c,k)=>{try{const f=await(await dir.getFileHandle('c'+k)).getFile();if(f.size===c.n)c.b=f}catch(e){}}));if(e.quota&&e.quota-e.usage<SZ*1.1&&C.every(c=>!c.b))dir=false}catch(e){dir=false}}
+async function one(c,k,way){const ac=new AbortController;let t=setTimeout(()=>ac.abort(),15000);const u=(way===2?RAW:'')+'dl/p'+String(c.i).padStart(2,'0')+'?29';
+try{const r=await fetch(u,{headers:{Range:'bytes='+c.o+'-'+(c.o+c.n-1)},cache:'no-store',credentials:way===0?'same-origin':'omit',signal:ac.signal});if(r.status!==206)throw 0;const rd=r.body.getReader(),b=[];let g=0;
+for(;;){const{done,value}=await rd.read();if(done)break;clearTimeout(t);t=setTimeout(()=>ac.abort(),15000);if(c.b){ac.abort();return}b.push(value);g+=value.length;if(g>c.g)c.g=g;show()}
+if(g!==c.n)throw 0;let f=new Blob(b);if(c.b)return;if(dir)try{const h=await dir.getFileHandle('c'+k,{create:true}),w=await h.createWritable();await w.write(f);await w.close();f=await h.getFile()}catch(e){}c.b=f}finally{clearTimeout(t)}}
+async function check(i){if(ok.has(i))return true;const L=C.filter(c=>c.i===i);if(L.some(c=>!c.b))return false;const d=new Uint8Array(await crypto.subtle.digest('SHA-256',await new Blob(L.map(c=>c.b)).arrayBuffer()));if([...d].map(x=>x.toString(16).padStart(2,'0')).join('')===H[i]){ok.add(i);return true}for(const c of L){c.b=null;c.g=0}return false}
+async function line(way){let bad=0;for(;;){let k=C.findIndex(c=>!c.b&&!c.w);if(k<0){let m=0;C.forEach((c,j)=>{const q=c.b||c.w>1?0:c.n-c.g;if(q>m){m=q;k=j}})}if(k<0)return;const c=C[k];c.w++;try{await one(c,k,way);bad=0}catch(e){if(!c.b&&c.w<2)c.g=0;if(++bad>=2&&way===2)way=1;if(bad>=8)throw e;await new Promise(z=>setTimeout(z,800*bad))}finally{c.w--}}}
 const save=()=>{const a=document.createElement('a');a.href=url;a.download=N;document.body.append(a);a.click();a.remove()};
-dl.onclick=async()=>{if(url)return save();if(busy)return;busy=true;dl.disabled=true;bar.hidden=false;msg.hidden=false;msg.textContent='下载完以前，先别关这个网页。';show();
-const q=[...H.keys()].filter(i=>!got[i]);try{await Promise.all([0,1,2].map(async()=>{while(q.length)await part(q.shift())}));url=URL.createObjectURL(new Blob(got,{type:'application/octet-stream'}));save();dl.textContent='再保存一次';msg.textContent='下载好了。在浏览器的下载列表里双击 '+N+' 就能玩。'}catch(e){dl.textContent='继续下载';msg.textContent='网络断了一下。已经下好的部分还在，点「继续下载」接着下。'}busy=false;dl.disabled=false};
-addEventListener('beforeunload',e=>{if(busy)e.preventDefault()});
+dl.onclick=async()=>{if(url)return save();if(busy)return;busy=true;dl.disabled=true;bar.hidden=false;msg.hidden=false;msg.textContent='正在连接';dl.textContent='正在下载';T=[];await open_();last=0;show();
+try{for(let r=0;r<4;r++){const R=await Promise.allSettled([0,0,0,1,1,1,2,2,2,2].map(line));if(C.some(c=>!c.b))throw R;dl.textContent='正在检查';let all=true;for(let i=0;i<NP;i++)all=await check(i)&&all;if(all)break;if(r===3)throw 0}
+url=URL.createObjectURL(new Blob(C.map(c=>c.b),{type:'application/octet-stream'}));save();dl.textContent='再保存一次';bar.firstChild.style.width='100%';msg.textContent='下载好了。在浏览器的下载列表里双击 '+N+' 就能玩。'}catch(e){dl.textContent='继续下载';msg.textContent='网络断了。已经下好的部分还在，点「继续下载」接着下'+(dir?'，关掉网页再来也行':'')+'。'}busy=false;dl.disabled=false};
+addEventListener('beforeunload',e=>{if(busy&&!dir)e.preventDefault()});
 // 开发者版是同一个安装包，换个文件名：安装程序看到名字里有 Dev，就装成开发者版
 dv.onclick=()=>{if(busy)return;N='AfterLastTrain-Dev-Setup.exe';no.hidden=true;pc.hidden=false;scrollTo({top:0});dl.onclick()};
 any.onclick=()=>{no.hidden=true;pc.hidden=false;dl.click()};
